@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}Students - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Students</h1>
+            {% if is_coordinator %}
+            <p class="text-gray-500 mt-1">Students in <span class="font-semibold text-primary">{{ session.get('department') }}</span> department.</p>
+            {% else %}
+            <p class="text-gray-500 mt-1">Reference list of all enrolled students.</p>
+            {% endif %}
+        </div>
+        {% if session.get('role') == 'admin' %}
+        <div class="flex space-x-3">
+            <a href="{{ url_for('import_students') }}" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition flex items-center">
+                <i class="fas fa-file-import mr-2"></i>Import CSV
+            </a>
+            <a href="{{ url_for('add_student') }}" class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl hover:from-cyan-600 hover:to-blue-600 transition flex items-center shadow-lg">
+                <i class="fas fa-plus mr-2"></i>Add Student
+            </a>
+        </div>
+        {% elif session.get('role') == 'coordinator' %}
+        <div class="flex space-x-3">
+            <a href="{{ url_for('add_student') }}" class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl hover:from-cyan-600 hover:to-blue-600 transition flex items-center shadow-lg">
+                <i class="fas fa-plus mr-2"></i>Add Student
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Search Bar -->
+    <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+        <form method="GET" id="searchForm" class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" name="search" id="searchInput" value="{{ search_query }}" placeholder="Search by name or ID..."
+                        class="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+            </div>
+            {% if not is_coordinator %}
+            <div class="w-full md:w-48">
+                <select name="department" onchange="this.form.submit()"
+                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept }}" {% if current_department == dept %}selected{% endif %}>{{ dept }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+    
+    <!-- Students Table -->
+    <!-- Students Table - Desktop -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hidden md:block">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+            <div class="flex items-center">
+                <i class="fas fa-users text-primary mr-3"></i>
+                <h3 class="font-semibold text-gray-800">Student Registry</h3>
+            </div>
+            <span class="text-sm text-gray-500">Showing {{ students|length }} students</span>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Student ID</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Name</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Department</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Batch</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Section</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Email</th>
+                        {% if session.get('role') == 'admin' %}
+                        <th class="text-center py-4 px-6 text-sm font-semibold text-gray-600">Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if students %}
+                        {% for student in students %}
+                        <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                            <td class="py-4 px-6">
+                                <span class="font-mono text-sm bg-gray-100 px-2 py-1 rounded">{{ student.student_id }}</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <div class="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mr-3">
+                                        <span class="text-white text-xs font-semibold">{{ student.name[0] }}</span>
+                                    </div>
+                                    <a href="{{ url_for('student_detail', id=student.id) }}" class="font-medium text-gray-800 hover:text-primary">
+                                        {{ student.name }}
+                                    </a>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
+                                    {{ student.department }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-gray-600">{{ student.batch or '-' }}</td>
+                            <td class="py-4 px-6 text-gray-600">{{ student.section or '-' }}</td>
+                            <td class="py-4 px-6 text-gray-600 text-sm">{{ student.email or '-' }}</td>
+                            {% if session.get('role') == 'admin' %}
+                            <td class="py-4 px-6 text-center">
+                                <div class="flex items-center justify-center space-x-2">
+                                    <a href="{{ url_for('student_detail', id=student.id) }}" 
+                                        class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <form action="{{ url_for('delete_student', id=student.id) }}" method="POST" class="inline"
+                                        onsubmit="return confirm('Are you sure you want to delete this student?');">
+                                        <button type="submit" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="py-12 text-center text-gray-500">
+                                <i class="fas fa-users-slash text-5xl mb-4 block text-gray-300"></i>
+                                <p class="text-lg font-medium mb-2">No students found</p>
+                                <p class="text-sm">Add students or adjust your search filters</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Students Cards - Mobile -->
+    <div class="md:hidden">
+        <div class="flex items-center justify-between mb-4 px-1">
+            <div class="flex items-center">
+                <i class="fas fa-users text-primary mr-2"></i>
+                <span class="font-semibold text-gray-800">Student Registry</span>
+            </div>
+            <span class="text-sm text-gray-500">{{ students|length }} students</span>
+        </div>
+        
+        <div class="space-y-3">
+            {% if students %}
+                {% for student in students %}
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center flex-1 min-w-0">
+                            <div class="w-10 h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                                <span class="text-white text-sm font-semibold">{{ student.name[0] }}</span>
+                            </div>
+                            <div class="min-w-0">
+                                <a href="{{ url_for('student_detail', id=student.id) }}" class="font-medium text-gray-800 hover:text-primary block truncate">
+                                    {{ student.name }}
+                                </a>
+                                <span class="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-600">{{ student.student_id }}</span>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium ml-2">
+                            {{ student.department }}
+                        </span>
+                    </div>
+                    
+                    <div class="mt-3 flex flex-wrap gap-2 text-xs text-gray-500">
+                        {% if student.batch %}
+                        <span class="flex items-center">
+                            <i class="fas fa-calendar mr-1"></i>{{ student.batch }}
+                        </span>
+                        {% endif %}
+                        {% if student.section %}
+                        <span class="flex items-center">
+                            <i class="fas fa-layer-group mr-1"></i>Sec {{ student.section }}
+                        </span>
+                        {% endif %}
+                        {% if student.email %}
+                        <span class="flex items-center truncate">
+                            <i class="fas fa-envelope mr-1"></i>{{ student.email }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mt-3 pt-3 border-t border-gray-100 flex justify-end space-x-2">
+                        <a href="{{ url_for('student_detail', id=student.id) }}" 
+                            class="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-200 transition">
+                            <i class="fas fa-eye mr-1"></i>View
+                        </a>
+                        {% if session.get('role') == 'admin' %}
+                        <form action="{{ url_for('delete_student', id=student.id) }}" method="POST" class="inline"
+                            onsubmit="return confirm('Are you sure you want to delete this student?');">
+                            <button type="submit" class="px-3 py-2 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200 transition">
+                                <i class="fas fa-trash mr-1"></i>Delete
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="bg-white rounded-xl p-8 text-center">
+                    <i class="fas fa-users-slash text-5xl mb-4 text-gray-300"></i>
+                    <p class="text-lg font-medium text-gray-600 mb-2">No students found</p>
+                    <p class="text-sm text-gray-500">Add students or adjust your search filters</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-search with debounce
+    let searchTimeout;
+    const searchInput = document.getElementById('searchInput');
+    const searchForm = document.getElementById('searchForm');
+    
+    if (searchInput && searchForm) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(function() {
+                searchForm.submit();
+            }, 500); // Submit after 500ms of no typing
+        });
+    }
+</script>
+{% endblock %}

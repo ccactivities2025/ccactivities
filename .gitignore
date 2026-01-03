@@ -1,0 +1,30 @@
+# Environment variables - IMPORTANT: Don't push secrets!
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploads (user data)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Logs
+*.log

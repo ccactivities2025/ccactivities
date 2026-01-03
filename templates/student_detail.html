@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Details - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center space-x-3 md:space-x-4">
+            <a href="{{ url_for('students_list') }}" class="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+                <i class="fas fa-arrow-left text-gray-600"></i>
+            </a>
+            <div>
+                <h1 class="text-xl md:text-3xl font-bold text-gray-800">{{ student.name }}</h1>
+                <p class="text-sm md:text-base text-gray-500 mt-1">Student ID: {{ student.student_id }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Student Info Card -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+        <!-- Profile Card -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
+            <div class="text-center mb-4 md:mb-6">
+                <div class="w-16 h-16 md:w-24 md:h-24 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                    <span class="text-white text-xl md:text-3xl font-bold">{{ student.name[0] }}</span>
+                </div>
+                <h3 class="text-lg md:text-xl font-semibold text-gray-800">{{ student.name }}</h3>
+                <p class="text-gray-500 text-sm md:text-base">{{ student.student_id }}</p>
+            </div>
+            
+            <div class="space-y-2 md:space-y-4">
+                <div class="flex items-center justify-between py-2 md:py-3 border-b border-gray-100">
+                    <span class="text-gray-500 text-sm md:text-base"><i class="fas fa-building mr-2"></i>Department</span>
+                    <span class="font-medium text-gray-800 text-sm md:text-base">{{ student.department }}</span>
+                </div>
+                <div class="flex items-center justify-between py-2 md:py-3 border-b border-gray-100">
+                    <span class="text-gray-500 text-sm md:text-base"><i class="fas fa-calendar mr-2"></i>Batch</span>
+                    <span class="font-medium text-gray-800 text-sm md:text-base">{{ student.batch or 'N/A' }}</span>
+                </div>
+                <div class="flex items-center justify-between py-2 md:py-3 border-b border-gray-100">
+                    <span class="text-gray-500 text-sm md:text-base"><i class="fas fa-users mr-2"></i>Section</span>
+                    <span class="font-medium text-gray-800 text-sm md:text-base">{{ student.section or 'N/A' }}</span>
+                </div>
+                <div class="flex items-center justify-between py-2 md:py-3 border-b border-gray-100">
+                    <span class="text-gray-500 text-sm md:text-base"><i class="fas fa-envelope mr-2"></i>Email</span>
+                    <span class="font-medium text-gray-800 text-xs md:text-sm break-all">{{ student.email or 'N/A' }}</span>
+                </div>
+                <div class="flex items-center justify-between py-2 md:py-3">
+                    <span class="text-gray-500 text-sm md:text-base"><i class="fas fa-phone mr-2"></i>Phone</span>
+                    <span class="font-medium text-gray-800 text-sm md:text-base">{{ student.phone or 'N/A' }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activities List -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-3 md:p-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-semibold text-gray-800 text-sm md:text-base">
+                    <i class="fas fa-tasks text-primary mr-2"></i>Activity History
+                </h3>
+                <span class="text-xs md:text-sm text-gray-500">{{ activities|length }} activities</span>
+            </div>
+            
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Activity</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Criterion</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Date</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if activities %}
+                            {% for activity in activities %}
+                            <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                <td class="py-3 px-4">
+                                    <div>
+                                        <p class="font-medium text-gray-800">{{ activity.activity_name }}</p>
+                                        <p class="text-xs text-gray-500">{{ activity.evidence_type }}</p>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-xs font-medium">
+                                        {{ activity.criterion }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-gray-600 text-sm">{{ activity.activity_date }}</td>
+                                <td class="py-3 px-4">
+                                    {% if activity.status == 'verified' %}
+                                    <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Verified</span>
+                                    {% elif activity.status == 'pending' %}
+                                    <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Pending</span>
+                                    {% elif activity.status == 'rejected' %}
+                                    <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">Rejected</span>
+                                    {% else %}
+                                    <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">{{ activity.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="py-12 text-center text-gray-500">
+                                    <i class="fas fa-clipboard-list text-4xl mb-3 block text-gray-300"></i>
+                                    <p>No activities recorded yet</p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Mobile Card View -->
+            <div class="md:hidden p-3 space-y-3">
+                {% if activities %}
+                    {% for activity in activities %}
+                    <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1 pr-2">
+                                <h4 class="font-medium text-gray-800 text-sm">{{ activity.activity_name }}</h4>
+                                <p class="text-xs text-gray-500 mt-0.5">{{ activity.evidence_type }}</p>
+                            </div>
+                            {% if activity.status == 'verified' %}
+                            <span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">Verified</span>
+                            {% elif activity.status == 'pending' %}
+                            <span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Pending</span>
+                            {% elif activity.status == 'rejected' %}
+                            <span class="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs font-medium">Rejected</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">{{ activity.status }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-gray-500">
+                            <span class="px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded">{{ activity.criterion }}</span>
+                            <span><i class="fas fa-calendar mr-1"></i>{{ activity.activity_date }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="py-8 text-center text-gray-500">
+                        <i class="fas fa-clipboard-list text-3xl mb-3 block text-gray-300"></i>
+                        <p class="text-sm">No activities recorded yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

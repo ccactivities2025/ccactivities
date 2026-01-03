@@ -1,0 +1,605 @@
+{% extends 'base.html' %}
+
+{% block title %}Activities - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Activities Management</h1>
+            <p class="text-gray-500 mt-1">Review and verify student activity submissions.</p>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+        <!-- Status Filter -->
+        <div class="flex flex-wrap gap-2 mb-4">
+            <a href="{{ url_for('activities_list', department=current_department) }}" 
+                class="px-4 py-2 rounded-lg {% if not current_status %}bg-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition">
+                All
+            </a>
+            <a href="{{ url_for('activities_list', status='pending', department=current_department) }}" 
+                class="px-4 py-2 rounded-lg {% if current_status == 'pending' %}bg-yellow-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition">
+                <i class="fas fa-clock mr-1"></i>Pending
+            </a>
+            <a href="{{ url_for('activities_list', status='verified', department=current_department) }}" 
+                class="px-4 py-2 rounded-lg {% if current_status == 'verified' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition">
+                <i class="fas fa-check mr-1"></i>Verified
+            </a>
+            <a href="{{ url_for('activities_list', status='rejected', department=current_department) }}" 
+                class="px-4 py-2 rounded-lg {% if current_status == 'rejected' %}bg-red-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition">
+                <i class="fas fa-times mr-1"></i>Rejected
+            </a>
+        </div>
+        
+        <!-- Search and Department Filter Row -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 border-t border-gray-100">
+            <!-- Search Input -->
+            <div class="flex-1">
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Search by student name, ID, or activity..." 
+                        value="{{ current_search or '' }}"
+                        class="w-full pl-10 pr-10 py-2 bg-gray-100 border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        oninput="autoSearch()">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <div id="searchLoader" class="hidden absolute right-3 top-1/2 -translate-y-1/2">
+                        <i class="fas fa-spinner fa-spin text-purple-500"></i>
+                    </div>
+                    {% if current_search %}
+                    <button onclick="clearSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" id="clearBtn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Department Filter (Admin only) -->
+            {% if not is_coordinator %}
+            <select id="departmentFilter" onchange="filterByDepartment(this.value)" 
+                class="px-4 py-2 bg-gray-100 border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent cursor-pointer min-w-[180px]">
+                <option value="" {% if not current_department %}selected{% endif %}>All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.code }}" {% if current_department == dept.code %}selected{% endif %}>{{ dept.name }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Results Info -->
+    <div class="flex items-center justify-between text-sm text-gray-600">
+        <p>
+            Showing {{ activities|length }} of {{ total_activities }} activities
+            {% if current_search %} matching "<span class="font-medium text-purple-700">{{ current_search }}</span>"{% endif %}
+            {% if current_department %} in <span class="font-medium text-purple-700">{{ current_department }}</span>{% endif %}
+            {% if current_status %} with status <span class="font-medium">{{ current_status }}</span>{% endif %}
+        </p>
+    </div>
+    
+    <!-- Activities Table - Desktop -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hidden md:block">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Student</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Department</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Activity</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Criterion</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Date</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Evidence</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Status</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Mentor</th>
+                        <th class="text-center py-4 px-6 text-sm font-semibold text-gray-600">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if activities %}
+                        {% for activity in activities %}
+                        <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mr-3">
+                                        <span class="text-white text-sm font-semibold">{{ activity.students.name[0] if activity.students else 'S' }}</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-800">{{ activity.students.name if activity.students else 'Unknown' }}</p>
+                                        <p class="text-xs text-gray-500">{{ activity.students.student_id if activity.students else '' }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs font-medium">
+                                    {{ activity.students.department if activity.students else 'N/A' }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <p class="font-medium text-gray-800">{{ activity.activity_name }}</p>
+                                <p class="text-xs text-gray-500">{{ activity.academic_year }}</p>
+                            </td>
+                            <td class="py-4 px-6">
+                                <div>
+                                    <p class="font-medium text-gray-800">{{ criteria_map.get(activity.criterion, activity.criterion) }}</p>
+                                    <p class="text-xs text-gray-500">{{ activity.criterion }}</p>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6 text-gray-600">{{ activity.activity_date }}</td>
+                            <td class="py-4 px-6">
+                                <div class="flex items-center space-x-2">
+                                    <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-600">{{ activity.evidence_type }}</span>
+                                    {% if activity.evidence_link %}
+                                    <a href="{{ activity.evidence_link }}" target="_blank" class="text-blue-600 hover:text-blue-800" title="Open Link">
+                                        <i class="fas fa-external-link-alt"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if activity.evidence_file %}
+                                    <a href="/{{ activity.evidence_file | replace('\\', '/') }}" target="_blank" class="text-green-600 hover:text-green-800" title="View File">
+                                        <i class="fas fa-file"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                {% if activity.status == 'verified' %}
+                                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                                    <i class="fas fa-check-circle mr-1"></i>Verified
+                                </span>
+                                {% elif activity.status == 'pending' %}
+                                <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
+                                    <i class="fas fa-clock mr-1"></i>Pending
+                                </span>
+                                {% elif activity.status == 'rejected' %}
+                                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">
+                                    <i class="fas fa-times-circle mr-1"></i>Rejected
+                                </span>
+                                {% else %}
+                                <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+                                    {{ activity.status }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="py-4 px-6">
+                                <p class="text-gray-700">{{ activity.mentor_name if activity.mentor_name else '-' }}</p>
+                            </td>
+                            <td class="py-4 px-6">
+                                <div class="flex items-center justify-center space-x-1">
+                                    {% if activity.status == 'pending' %}
+                                    <form action="{{ url_for('verify_activity', id=activity.id) }}" method="POST" class="inline">
+                                        <input type="hidden" name="status" value="verified">
+                                        <button type="submit" class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition" title="Verify">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                    <form action="{{ url_for('verify_activity', id=activity.id) }}" method="POST" class="inline">
+                                        <input type="hidden" name="status" value="rejected">
+                                        <button type="submit" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition" title="Reject">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <button onclick="showDetails('{{ activity.id }}')" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <form action="{{ url_for('delete_activity', id=activity.id) }}" method="POST" class="inline"
+                                        onsubmit="return confirm('Are you sure you want to delete this activity?');">
+                                        <button type="submit" class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Hidden data for modal -->
+                        <script type="application/json" id="activity-data-{{ activity.id }}">
+                        {
+                            "id": {{ activity.id }},
+                            "activity_name": "{{ activity.activity_name | e }}",
+                            "criterion": "{{ activity.criterion | e }}",
+                            "activity_date": "{{ activity.activity_date }}",
+                            "evidence_type": "{{ activity.evidence_type | e }}",
+                            "evidence_link": "{{ activity.evidence_link | replace('\\', '\\\\') | e if activity.evidence_link else '' }}",
+                            "evidence_file": "{{ activity.evidence_file | replace('\\', '/') if activity.evidence_file else '' }}",
+                            "academic_year": "{{ activity.academic_year or '' }}",
+                            "status": "{{ activity.status }}",
+                            "mentor_name": "{{ activity.mentor_name | e if activity.mentor_name else '' }}",
+                            "description": "{{ activity.description | e if activity.description else '' }}",
+                            "remarks": "{{ activity.remarks | e if activity.remarks else '' }}",
+                            "student_name": "{{ activity.students.name | e if activity.students else 'Unknown' }}",
+                            "student_id": "{{ activity.students.student_id if activity.students else '' }}",
+                            "department": "{{ activity.students.department | e if activity.students else '' }}"
+                        }
+                        </script>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="9" class="py-12 text-center text-gray-500">
+                                <i class="fas fa-inbox text-5xl mb-4 block text-gray-300"></i>
+                                <p class="text-lg font-medium mb-2">No activities found</p>
+                                <p class="text-sm">Activities will appear here once students submit them</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Activities Cards - Mobile -->
+    <div class="md:hidden space-y-4">
+        {% if activities %}
+            {% for activity in activities %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <!-- Header with Status -->
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mr-3">
+                            <span class="text-white text-sm font-semibold">{{ activity.students.name[0] if activity.students else 'S' }}</span>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-800">{{ activity.students.name if activity.students else 'Unknown' }}</p>
+                            <p class="text-xs text-gray-500">{{ activity.students.student_id if activity.students else '' }}</p>
+                        </div>
+                    </div>
+                    {% if activity.status == 'verified' %}
+                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                        <i class="fas fa-check-circle mr-1"></i>Verified
+                    </span>
+                    {% elif activity.status == 'pending' %}
+                    <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
+                        <i class="fas fa-clock mr-1"></i>Pending
+                    </span>
+                    {% elif activity.status == 'rejected' %}
+                    <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">
+                        <i class="fas fa-times-circle mr-1"></i>Rejected
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <!-- Activity Details -->
+                <div class="space-y-2 mb-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500">Activity</span>
+                        <span class="text-sm font-medium text-gray-800 text-right">{{ activity.activity_name }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500">Department</span>
+                        <span class="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs font-medium">
+                            {{ activity.students.department if activity.students else 'N/A' }}
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500">Criterion</span>
+                        <span class="text-sm text-gray-700">{{ activity.criterion }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500">Date</span>
+                        <span class="text-sm text-gray-700">{{ activity.activity_date }}</span>
+                    </div>
+                    {% if activity.mentor_name %}
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500">Mentor</span>
+                        <span class="text-sm text-gray-700">{{ activity.mentor_name }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Evidence -->
+                <div class="flex items-center space-x-2 mb-3">
+                    <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-600">{{ activity.evidence_type }}</span>
+                    {% if activity.evidence_link %}
+                    <a href="{{ activity.evidence_link }}" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm">
+                        <i class="fas fa-external-link-alt mr-1"></i>Link
+                    </a>
+                    {% endif %}
+                    {% if activity.evidence_file %}
+                    <a href="/{{ activity.evidence_file | replace('\\', '/') }}" target="_blank" class="text-green-600 hover:text-green-800 text-sm">
+                        <i class="fas fa-file mr-1"></i>File
+                    </a>
+                    {% endif %}
+                </div>
+                
+                <!-- Actions -->
+                <div class="flex items-center justify-end space-x-2 pt-3 border-t border-gray-100">
+                    {% if activity.status == 'pending' %}
+                    <form action="{{ url_for('verify_activity', id=activity.id) }}" method="POST" class="inline">
+                        <input type="hidden" name="status" value="verified">
+                        <button type="submit" class="px-3 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200 transition">
+                            <i class="fas fa-check mr-1"></i>Verify
+                        </button>
+                    </form>
+                    <form action="{{ url_for('verify_activity', id=activity.id) }}" method="POST" class="inline">
+                        <input type="hidden" name="status" value="rejected">
+                        <button type="submit" class="px-3 py-2 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200 transition">
+                            <i class="fas fa-times mr-1"></i>Reject
+                        </button>
+                    </form>
+                    {% endif %}
+                    <button onclick="showDetails('{{ activity.id }}')" class="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-200 transition">
+                        <i class="fas fa-eye mr-1"></i>View
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="bg-white rounded-xl p-8 text-center">
+                <i class="fas fa-inbox text-5xl mb-4 text-gray-300"></i>
+                <p class="text-lg font-medium text-gray-600 mb-2">No activities found</p>
+                <p class="text-sm text-gray-500">Activities will appear here once students submit them</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="text-sm text-gray-600">
+                Page <span class="font-semibold text-gray-800">{{ page }}</span> of <span class="font-semibold text-gray-800">{{ total_pages }}</span>
+            </p>
+            <div class="flex items-center gap-2">
+                <!-- Previous Button -->
+                {% if page > 1 %}
+                <a href="{{ url_for('activities_list', status=current_status, department=current_department, search=current_search, page=page-1) }}" 
+                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition flex items-center">
+                    <i class="fas fa-chevron-left mr-2"></i>Previous
+                </a>
+                {% else %}
+                <span class="px-4 py-2 bg-gray-50 text-gray-400 rounded-lg cursor-not-allowed flex items-center">
+                    <i class="fas fa-chevron-left mr-2"></i>Previous
+                </span>
+                {% endif %}
+                
+                <!-- Page Numbers -->
+                <div class="hidden sm:flex items-center gap-1">
+                    {% set start_page = [page - 2, 1] | max %}
+                    {% set end_page = [page + 2, total_pages] | min %}
+                    
+                    {% if start_page > 1 %}
+                    <a href="{{ url_for('activities_list', status=current_status, department=current_department, search=current_search, page=1) }}" 
+                        class="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
+                        1
+                    </a>
+                    {% if start_page > 2 %}
+                    <span class="px-2 text-gray-400">...</span>
+                    {% endif %}
+                    {% endif %}
+                    
+                    {% for p in range(start_page, end_page + 1) %}
+                    <a href="{{ url_for('activities_list', status=current_status, department=current_department, search=current_search, page=p) }}" 
+                        class="w-10 h-10 flex items-center justify-center rounded-lg {% if p == page %}bg-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition">
+                        {{ p }}
+                    </a>
+                    {% endfor %}
+                    
+                    {% if end_page < total_pages %}
+                    {% if end_page < total_pages - 1 %}
+                    <span class="px-2 text-gray-400">...</span>
+                    {% endif %}
+                    <a href="{{ url_for('activities_list', status=current_status, department=current_department, search=current_search, page=total_pages) }}" 
+                        class="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
+                        {{ total_pages }}
+                    </a>
+                    {% endif %}
+                </div>
+                
+                <!-- Next Button -->
+                {% if page < total_pages %}
+                <a href="{{ url_for('activities_list', status=current_status, department=current_department, search=current_search, page=page+1) }}" 
+                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition flex items-center">
+                    Next<i class="fas fa-chevron-right ml-2"></i>
+                </a>
+                {% else %}
+                <span class="px-4 py-2 bg-gray-50 text-gray-400 rounded-lg cursor-not-allowed flex items-center">
+                    Next<i class="fas fa-chevron-right ml-2"></i>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Activity Details Modal -->
+<div id="detailsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-semibold text-gray-800">Activity Details</h3>
+                <button onclick="closeModal()" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="space-y-4">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let searchTimeout = null;
+    
+    function autoSearch() {
+        // Show loader
+        const loader = document.getElementById('searchLoader');
+        const clearBtn = document.getElementById('clearBtn');
+        if (loader) loader.classList.remove('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        
+        // Debounce - wait 500ms after user stops typing
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            applySearch();
+        }, 500);
+    }
+    
+    function filterByDepartment(department) {
+        const currentStatus = '{{ current_status }}';
+        const currentSearch = document.getElementById('searchInput').value.trim();
+        let url = '{{ url_for("activities_list") }}';
+        const params = new URLSearchParams();
+        
+        if (currentStatus) {
+            params.append('status', currentStatus);
+        }
+        if (department) {
+            params.append('department', department);
+        }
+        if (currentSearch) {
+            params.append('search', currentSearch);
+        }
+        
+        if (params.toString()) {
+            url += '?' + params.toString();
+        }
+        window.location.href = url;
+    }
+    
+    function applySearch() {
+        const searchValue = document.getElementById('searchInput').value.trim();
+        const currentStatus = '{{ current_status }}';
+        const currentDepartment = '{{ current_department }}';
+        let url = '{{ url_for("activities_list") }}';
+        const params = new URLSearchParams();
+        
+        if (currentStatus) {
+            params.append('status', currentStatus);
+        }
+        if (currentDepartment) {
+            params.append('department', currentDepartment);
+        }
+        if (searchValue) {
+            params.append('search', searchValue);
+        }
+        
+        if (params.toString()) {
+            url += '?' + params.toString();
+        }
+        window.location.href = url;
+    }
+    
+    function clearSearch() {
+        document.getElementById('searchInput').value = '';
+        applySearch();
+    }
+
+    function showDetails(activityId) {
+        try {
+            const dataElement = document.getElementById('activity-data-' + activityId);
+            if (!dataElement) {
+                alert('Activity data not found');
+                return;
+            }
+            const activity = JSON.parse(dataElement.textContent);
+            
+            let evidenceHtml = '';
+            if (activity.evidence_link) {
+                evidenceHtml += `
+                <div class="mt-4">
+                    <p class="text-sm text-gray-500 mb-2">Evidence Link</p>
+                    <a href="${activity.evidence_link}" target="_blank" class="inline-flex items-center px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">
+                        <i class="fas fa-external-link-alt mr-2"></i>Open Link
+                    </a>
+                </div>`;
+            }
+            if (activity.evidence_file && activity.evidence_file.trim() !== '') {
+                // evidence_file is now a full Supabase Storage URL
+                let fileUrl = activity.evidence_file;
+                // If it's a local path (legacy), prepend /
+                if (!fileUrl.startsWith('http')) {
+                    fileUrl = '/' + fileUrl.replace(/\\\\/g, '/').replace(/\\/g, '/');
+                }
+                evidenceHtml += `
+                <div class="mt-4">
+                    <p class="text-sm text-gray-500 mb-2">Evidence File</p>
+                    <a href="${fileUrl}" target="_blank" class="inline-flex items-center px-3 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200">
+                        <i class="fas fa-download mr-2"></i>View/Download File
+                    </a>
+                </div>`;
+            }
+            
+            if (!activity.evidence_link && (!activity.evidence_file || activity.evidence_file.trim() === '')) {
+                evidenceHtml = `
+                <div class="mt-4">
+                    <p class="text-sm text-gray-500">Evidence</p>
+                    <p class="text-gray-400 italic">No evidence attached</p>
+                </div>`;
+            }
+            
+            const content = `
+                <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                    <p class="text-sm text-gray-500">Student</p>
+                    <p class="font-semibold text-lg">${activity.student_name}</p>
+                    <p class="text-sm text-gray-600">${activity.student_id} | ${activity.department}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Activity Name</p>
+                        <p class="font-medium">${activity.activity_name}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Criterion</p>
+                        <p class="font-medium">${activity.criterion}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Activity Date</p>
+                        <p class="font-medium">${activity.activity_date}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Evidence Type</p>
+                        <p class="font-medium">${activity.evidence_type}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Academic Year</p>
+                        <p class="font-medium">${activity.academic_year || 'N/A'}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Status</p>
+                        <p class="font-medium capitalize">${activity.status}</p>
+                    </div>
+                    ${activity.mentor_name ? `
+                    <div class="col-span-2">
+                        <p class="text-sm text-gray-500">Mentor Name</p>
+                        <p class="font-medium">${activity.mentor_name}</p>
+                    </div>
+                    ` : ''}
+                </div>
+                
+                ${activity.description ? `
+                <div class="mt-4 p-3 bg-blue-50 rounded-lg">
+                    <p class="text-sm text-gray-500 mb-1"><i class="fas fa-comment-alt mr-1"></i>Description / Notes</p>
+                    <p class="text-gray-700">${activity.description}</p>
+                </div>
+                ` : ''}
+                
+                ${evidenceHtml}
+                
+                ${activity.remarks ? `
+                <div class="mt-4 p-3 bg-yellow-50 rounded-lg">
+                    <p class="text-sm text-gray-500">Admin Remarks</p>
+                    <p class="font-medium">${activity.remarks}</p>
+                </div>
+                ` : ''}
+            `;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('detailsModal').classList.remove('hidden');
+        } catch (e) {
+            console.error('Error showing details:', e);
+            alert('Error loading activity details: ' + e.message);
+        }
+    }
+    
+    function closeModal() {
+        document.getElementById('detailsModal').classList.add('hidden');
+    }
+    
+    document.getElementById('detailsModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+</script>
+{% endblock %}

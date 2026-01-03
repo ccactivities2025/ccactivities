@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Portal - PMC Learners Profile Tracker{% endblock %}</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10b981',
+                        secondary: '#059669',
+                        accent: '#14b8a6',
+                        dark: '#064e3b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        /* Mobile sidebar styles */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 40;
+        }
+        .sidebar-overlay.active {
+            display: block;
+        }
+        @media (max-width: 767px) {
+            .mobile-sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease-in-out;
+            }
+            .mobile-sidebar.open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Mobile Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+    
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-64 bg-gradient-to-b from-indigo-900 to-purple-900 min-h-screen text-white fixed left-0 top-0 pt-4 z-50 mobile-sidebar md:translate-x-0">
+            <!-- Close button for mobile -->
+            <button onclick="closeSidebar()" class="md:hidden absolute top-4 right-4 text-white p-2 hover:bg-indigo-800 rounded-lg">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <!-- Logo Section -->
+            <div class="px-6 mb-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg bg-indigo-600 flex items-center justify-center">
+                        <span class="font-bold text-white">PMC</span>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg">PMC Students</h1>
+                        <p class="text-xs text-indigo-300">Learners Profile Tracker</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Info -->
+            <div class="px-6 mb-6">
+                <div class="text-xs text-indigo-400 mb-2">Signed in as</div>
+                <div class="flex items-center space-x-3 bg-white/10 rounded-lg p-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 flex items-center justify-center text-white font-bold">
+                        {{ session.get('name', 'S')[0] }}
+                    </div>
+                    <div>
+                        <p class="font-medium text-sm">{{ session.get('name', 'Student') }}</p>
+                        <p class="text-xs text-indigo-300">Student</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="px-4">
+                <a href="{{ url_for('student_profile') }}" 
+                   class="flex items-center space-x-3 px-4 py-3 rounded-lg mb-2 {% if active_page == 'profile' %}bg-white/20 text-white{% else %}hover:bg-white/10 text-indigo-200 hover:text-white{% endif %} transition">
+                    <i class="fas fa-user w-5"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="{{ url_for('student_data_entry') }}" 
+                   class="flex items-center space-x-3 px-4 py-3 rounded-lg mb-2 {% if active_page == 'data_entry' %}bg-white/20 text-white{% else %}hover:bg-white/10 text-indigo-200 hover:text-white{% endif %} transition">
+                    <i class="fas fa-plus-circle w-5"></i>
+                    <span>Data Entry</span>
+                </a>
+                <a href="{{ url_for('logout') }}" 
+                   class="flex items-center space-x-3 px-4 py-3 rounded-lg text-red-300 hover:bg-red-500/20 hover:text-red-200 transition">
+                    <i class="fas fa-sign-out-alt w-5"></i>
+                    <span>Logout</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Mobile Header -->
+        <div class="md:hidden fixed top-0 left-0 right-0 z-30 bg-gradient-to-r from-indigo-900 to-purple-900 p-4 flex items-center justify-between shadow-lg">
+            <button onclick="openSidebar()" class="p-2 text-white rounded-lg">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">PMC</span>
+                </div>
+                <span class="text-white font-semibold">Student Portal</span>
+            </div>
+            <div class="w-10"></div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="md:ml-64 flex-1 min-h-screen mt-16 md:mt-0">
+            <!-- Flash Messages -->
+            <div class="p-4">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="mb-4 p-4 rounded-lg flex items-center {% if category == 'success' %}bg-green-100 text-green-800 border border-green-200{% elif category == 'danger' %}bg-red-100 text-red-800 border border-red-200{% elif category == 'warning' %}bg-yellow-100 text-yellow-800 border border-yellow-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">
+                            <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-circle{% elif category == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} mr-3"></i>
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Main Content -->
+            <main class="p-4 md:p-8">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function openSidebar() {
+            document.getElementById('sidebar').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                closeSidebar();
+            }
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

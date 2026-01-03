@@ -1,0 +1,321 @@
+{% extends 'student_base.html' %}
+
+{% block title %}Submit Activity - Student Portal{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <!-- Welcome Header -->
+    <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl md:rounded-2xl p-4 md:p-6 text-white shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold mb-1">Welcome, {{ session.get('name', 'Student') }}!</h1>
+                <p class="text-emerald-100 text-sm md:text-base">Submit your activities and track your achievements</p>
+            </div>
+            <div class="flex items-center space-x-3 bg-white/10 rounded-xl px-3 py-2 md:px-4 md:py-3">
+                <i class="fas fa-id-card text-xl md:text-2xl"></i>
+                <div>
+                    <p class="text-xs text-emerald-200">Student ID</p>
+                    <p class="font-semibold text-sm md:text-base">{{ session.get('student_id', 'N/A') }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Entry Form Card -->
+    <div class="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg border border-gray-100">
+        <div class="flex items-center mb-4 md:mb-6">
+            <div class="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl flex items-center justify-center mr-3 md:mr-4">
+                <i class="fas fa-plus-circle text-white text-lg md:text-xl"></i>
+            </div>
+            <div>
+                <h3 class="text-lg md:text-xl font-bold text-gray-800">Submit New Activity</h3>
+                <p class="text-xs md:text-sm text-gray-500">Record your achievements and submit evidence</p>
+            </div>
+        </div>
+        
+        <form method="POST" action="{{ url_for('student_data_entry') }}" enctype="multipart/form-data" class="space-y-4 md:space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <!-- Academic Year (Read-only) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="academic_year">
+                        <i class="fas fa-calendar-alt mr-1 text-emerald-500"></i>Academic Year
+                    </label>
+                    <input type="text" id="academic_year" name="academic_year" value="{{ academic_year }}" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base">
+                </div>
+                
+                <!-- Student ID (Read-only) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="student_id_display">
+                        <i class="fas fa-id-card mr-1 text-emerald-500"></i>Your Student ID
+                    </label>
+                    <input type="text" id="student_id_display" value="{{ session.get('student_id', '') }}" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base">
+                    <input type="hidden" name="student_id" value="{{ student_db_id }}">
+                </div>
+                
+                <!-- Student Name (Auto-filled) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="student_name">
+                        <i class="fas fa-user mr-1 text-emerald-500"></i>Student Name
+                    </label>
+                    <input type="text" id="student_name" value="{{ session.get('name', '') }}" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base">
+                </div>
+                
+                <!-- Department (Auto-filled) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="department">
+                        <i class="fas fa-building mr-1 text-emerald-500"></i>Department
+                    </label>
+                    <input type="text" id="department" value="{{ session.get('department', '') }}" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <!-- PMC Criterion -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="criterion">
+                        <i class="fas fa-clipboard-list mr-1 text-emerald-500"></i>PMC Criterion *
+                    </label>
+                    <select id="criterion" name="criterion" required
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                        <option value="">Select Criterion</option>
+                        {% for c in criteria %}
+                        <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Activity Date -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="activity_date">
+                        <i class="fas fa-calendar mr-1 text-emerald-500"></i>Activity Date *
+                    </label>
+                    <input type="date" id="activity_date" name="activity_date" required
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                </div>
+            </div>
+            
+            <!-- Activity Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="activity_name">
+                    <i class="fas fa-trophy mr-1 text-emerald-500"></i>Activity Name *
+                </label>
+                <input type="text" id="activity_name" name="activity_name" required
+                    class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    placeholder="E.g., Won First Prize in Coding Competition">
+            </div>
+            
+            <!-- Mentor Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="mentor_name">
+                    <i class="fas fa-user-tie mr-1 text-emerald-500"></i>Mentor Name
+                </label>
+                <input type="text" id="mentor_name" name="mentor_name"
+                    class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    placeholder="Enter mentor/guide name (if any)">
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <!-- Evidence Type -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="evidence_type">
+                        <i class="fas fa-file-alt mr-1 text-emerald-500"></i>Evidence Type *
+                    </label>
+                    <select id="evidence_type" name="evidence_type" required
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                        <option value="">Select Type</option>
+                        <option value="certificate">Certificate</option>
+                        <option value="photo">Photo/Image</option>
+                        <option value="document">Document/PDF</option>
+                        <option value="link">External Link</option>
+                        <option value="video">Video</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                
+                <!-- Evidence Link -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="evidence_link">
+                        <i class="fas fa-link mr-1 text-emerald-500"></i>Evidence Link
+                    </label>
+                    <input type="url" id="evidence_link" name="evidence_link"
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                        placeholder="Google Drive or Portfolio link">
+                </div>
+            </div>
+            
+            <!-- File Upload -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2">
+                    <i class="fas fa-upload mr-1 text-emerald-500"></i>Upload Evidence File
+                </label>
+                <div class="mt-1 flex justify-center px-4 md:px-6 pt-4 md:pt-5 pb-4 md:pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-emerald-500 transition cursor-pointer" onclick="document.getElementById('evidence_file').click()">
+                    <div id="drop-zone" class="space-y-1 text-center">
+                        <i class="fas fa-cloud-upload-alt text-3xl md:text-4xl text-gray-400" id="upload-icon"></i>
+                        <div class="flex flex-wrap justify-center text-xs md:text-sm text-gray-600" id="upload-text">
+                            <span class="font-medium text-emerald-600 hover:text-emerald-700">Upload a file</span>
+                            <p class="pl-1">or drag and drop</p>
+                        </div>
+                        <p class="text-xs text-gray-500" id="upload-hint">PDF, PNG, JPG, DOC up to 10MB</p>
+                        <p class="text-xs md:text-sm font-medium text-emerald-600 hidden" id="file-name"></p>
+                    </div>
+                </div>
+                <input id="evidence_file" name="evidence_file" type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+            </div>
+            
+            <!-- Description/Notes -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="description">
+                    <i class="fas fa-comment-alt mr-1 text-emerald-500"></i>Description / Notes
+                </label>
+                <textarea id="description" name="description" rows="3"
+                    class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none"
+                    placeholder="Add any additional details about your achievement..."></textarea>
+            </div>
+            
+            <!-- Submit Button -->
+            <div class="flex flex-col sm:flex-row justify-end gap-3 md:gap-4">
+                <button type="reset"
+                    class="px-4 md:px-6 py-2.5 md:py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition text-sm md:text-base">
+                    <i class="fas fa-undo mr-2"></i>Reset Form
+                </button>
+                <button type="submit"
+                    class="px-6 md:px-8 py-2.5 md:py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold rounded-xl hover:from-emerald-600 hover:to-teal-600 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 transition transform hover:scale-[1.02] shadow-lg text-sm md:text-base">
+                    <i class="fas fa-paper-plane mr-2"></i>Submit Activity
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- My Recent Submissions -->
+    {% if recent_activities %}
+    <div class="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg border border-gray-100">
+        <h3 class="text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center">
+            <i class="fas fa-history text-emerald-500 mr-2"></i>My Recent Submissions
+        </h3>
+        
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-left text-sm text-gray-500 border-b">
+                        <th class="pb-3">Activity</th>
+                        <th class="pb-3">Criterion</th>
+                        <th class="pb-3">Date</th>
+                        <th class="pb-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for activity in recent_activities %}
+                    <tr class="border-b border-gray-50 hover:bg-gray-50">
+                        <td class="py-3">{{ activity.activity_name }}</td>
+                        <td class="py-3">{{ activity.criterion }}</td>
+                        <td class="py-3">{{ activity.activity_date }}</td>
+                        <td class="py-3">
+                            {% if activity.status == 'verified' %}
+                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">
+                                <i class="fas fa-check-circle mr-1"></i>Verified
+                            </span>
+                            {% elif activity.status == 'rejected' %}
+                            <span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">
+                                <i class="fas fa-times-circle mr-1"></i>Rejected
+                            </span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full">
+                                <i class="fas fa-clock mr-1"></i>Pending
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Mobile Card View -->
+        <div class="md:hidden space-y-3">
+            {% for activity in recent_activities %}
+            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100">
+                <div class="flex justify-between items-start mb-2">
+                    <h4 class="font-medium text-gray-800 text-sm flex-1 pr-2">{{ activity.activity_name }}</h4>
+                    {% if activity.status == 'verified' %}
+                    <span class="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full whitespace-nowrap">
+                        <i class="fas fa-check-circle mr-1"></i>Verified
+                    </span>
+                    {% elif activity.status == 'rejected' %}
+                    <span class="px-2 py-0.5 bg-red-100 text-red-700 text-xs rounded-full whitespace-nowrap">
+                        <i class="fas fa-times-circle mr-1"></i>Rejected
+                    </span>
+                    {% else %}
+                    <span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs rounded-full whitespace-nowrap">
+                        <i class="fas fa-clock mr-1"></i>Pending
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="flex items-center gap-3 text-xs text-gray-500">
+                    <span><i class="fas fa-tag mr-1"></i>{{ activity.criterion }}</span>
+                    <span><i class="fas fa-calendar mr-1"></i>{{ activity.activity_date }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Tips -->
+    <div class="bg-emerald-50 border border-emerald-100 rounded-xl md:rounded-2xl p-4 md:p-6">
+        <div class="flex flex-col sm:flex-row items-start">
+            <div class="w-10 h-10 md:w-12 md:h-12 bg-emerald-100 rounded-xl flex items-center justify-center mb-3 sm:mb-0 sm:mr-4 flex-shrink-0">
+                <i class="fas fa-lightbulb text-emerald-600 text-lg md:text-xl"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-emerald-800 mb-2 text-sm md:text-base">Quick Tips</h4>
+                <ul class="text-xs md:text-sm text-emerald-700 space-y-1.5 md:space-y-2">
+                    <li class="flex items-start">
+                        <i class="fas fa-check text-emerald-500 mr-2 mt-0.5"></i>
+                        <span>Upload clear evidence documents (certificates, photos)</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-check text-emerald-500 mr-2 mt-0.5"></i>
+                        <span>Use Google Drive links for large files</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-check text-emerald-500 mr-2 mt-0.5"></i>
+                        <span>Activities will be reviewed by admin before verification</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-check text-emerald-500 mr-2 mt-0.5"></i>
+                        <span>You'll be notified once your activity is verified</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set today's date as default
+    document.getElementById('activity_date').valueAsDate = new Date();
+    
+    // File upload preview
+    const fileInput = document.getElementById('evidence_file');
+    
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            if (fileName) {
+                document.getElementById('upload-icon').className = 'fas fa-file-check text-4xl text-emerald-500';
+                document.getElementById('upload-text').innerHTML = '<span class="font-medium text-gray-700">File selected:</span>';
+                document.getElementById('upload-hint').textContent = 'Click to change file';
+                document.getElementById('file-name').textContent = fileName;
+                document.getElementById('file-name').classList.remove('hidden');
+            }
+        });
+    }
+</script>
+{% endblock %}

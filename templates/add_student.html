@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Student - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center space-x-4">
+        <a href="{{ url_for('students_list') }}" class="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+            <i class="fas fa-arrow-left text-gray-600"></i>
+        </a>
+        <div>
+            <h1 class="text-xl md:text-3xl font-bold text-gray-800">Add New Student</h1>
+            <p class="text-gray-500 mt-1 text-sm md:text-base">Register a new student to the system.</p>
+        </div>
+    </div>
+    
+    <!-- Form Card -->
+    <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 max-w-3xl">
+        <form method="POST" action="{{ url_for('add_student') }}" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Student ID -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="student_id">
+                        Student ID <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="student_id" name="student_id" required
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="e.g., STU2024001">
+                </div>
+                
+                <!-- Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="name">
+                        Full Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="name" name="name" required
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="Enter student's full name">
+                </div>
+                
+                <!-- Email -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="email">
+                        Email Address
+                    </label>
+                    <input type="email" id="email" name="email"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="student@example.com">
+                </div>
+                
+                <!-- Phone -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="phone">
+                        Phone Number
+                    </label>
+                    <input type="tel" id="phone" name="phone"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="+91 9876543210">
+                </div>
+                
+                <!-- Department -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="department">
+                        Department <span class="text-red-500">*</span>
+                    </label>
+                    {% if is_coordinator and user_department %}
+                    <!-- Coordinator sees locked department field -->
+                    <div class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 font-medium">
+                        <i class="fas fa-lock text-gray-400 mr-2"></i>{{ user_department }}
+                    </div>
+                    <input type="hidden" name="department" value="{{ user_department }}">
+                    <p class="text-xs text-gray-500 mt-1">Students will be added to your department</p>
+                    {% else %}
+                    <select id="department" name="department" required
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Department</option>
+                        {% if departments %}
+                            {% for dept in departments %}
+                            <option value="{{ dept.code }}">{{ dept.code }} - {{ dept.name }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="CSE">CSE - Computer Science & Engineering</option>
+                            <option value="ECE">ECE - Electronics & Communication Engineering</option>
+                            <option value="MECH">MECH - Mechanical Engineering</option>
+                            <option value="CIVIL">CIVIL - Civil Engineering</option>
+                        {% endif %}
+                    </select>
+                    {% endif %}
+                </div>
+                
+                <!-- Batch -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="batch">
+                        Batch/Year <span class="text-red-500">*</span>
+                    </label>
+                    <select id="batch" name="batch" required
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Batch</option>
+                        <optgroup label="B.E/B.Tech (4 Years)">
+                            <option value="2022-26">2022-26</option>
+                            <option value="2023-27">2023-27</option>
+                            <option value="2024-28">2024-28</option>
+                            <option value="2025-29">2025-29</option>
+                            <option value="2026-30">2026-30</option>
+                            <option value="2027-31">2027-31</option>
+                            <option value="2028-32">2028-32</option>
+                            <option value="2029-33">2029-33</option>
+                            <option value="2030-34">2030-34</option>
+                            <option value="2031-35">2031-35</option>
+                            <option value="2032-36">2032-36</option>
+                            <option value="2033-37">2033-37</option>
+                            <option value="2034-38">2034-38</option>
+                            <option value="2035-39">2035-39</option>
+                            <option value="2036-40">2036-40</option>
+                            <option value="2037-41">2037-41</option>
+                            <option value="2038-42">2038-42</option>
+                            <option value="2039-43">2039-43</option>
+                            <option value="2040-44">2040-44</option>
+                            <option value="2041-45">2041-45</option>
+                            <option value="2042-46">2042-46</option>
+                            <option value="2043-47">2043-47</option>
+                            <option value="2044-48">2044-48</option>
+                            <option value="2045-49">2045-49</option>
+                            <option value="2046-50">2046-50</option>
+                            <option value="2047-51">2047-51</option>
+                            <option value="2048-52">2048-52</option>
+                            <option value="2049-53">2049-53</option>
+                            <option value="2050-54">2050-54</option>
+                        </optgroup>
+                        <optgroup label="MBA/MCA (2 Years)">
+                            <option value="2022-24 (MBA/MCA)">2022-24 (MBA/MCA)</option>
+                            <option value="2023-25 (MBA/MCA)">2023-25 (MBA/MCA)</option>
+                            <option value="2024-26 (MBA/MCA)">2024-26 (MBA/MCA)</option>
+                            <option value="2025-27 (MBA/MCA)">2025-27 (MBA/MCA)</option>
+                            <option value="2026-28 (MBA/MCA)">2026-28 (MBA/MCA)</option>
+                            <option value="2027-29 (MBA/MCA)">2027-29 (MBA/MCA)</option>
+                            <option value="2028-30 (MBA/MCA)">2028-30 (MBA/MCA)</option>
+                            <option value="2029-31 (MBA/MCA)">2029-31 (MBA/MCA)</option>
+                            <option value="2030-32 (MBA/MCA)">2030-32 (MBA/MCA)</option>
+                            <option value="2031-33 (MBA/MCA)">2031-33 (MBA/MCA)</option>
+                            <option value="2032-34 (MBA/MCA)">2032-34 (MBA/MCA)</option>
+                            <option value="2033-35 (MBA/MCA)">2033-35 (MBA/MCA)</option>
+                            <option value="2034-36 (MBA/MCA)">2034-36 (MBA/MCA)</option>
+                            <option value="2035-37 (MBA/MCA)">2035-37 (MBA/MCA)</option>
+                            <option value="2036-38 (MBA/MCA)">2036-38 (MBA/MCA)</option>
+                            <option value="2037-39 (MBA/MCA)">2037-39 (MBA/MCA)</option>
+                            <option value="2038-40 (MBA/MCA)">2038-40 (MBA/MCA)</option>
+                            <option value="2039-41 (MBA/MCA)">2039-41 (MBA/MCA)</option>
+                            <option value="2040-42 (MBA/MCA)">2040-42 (MBA/MCA)</option>
+                            <option value="2041-43 (MBA/MCA)">2041-43 (MBA/MCA)</option>
+                            <option value="2042-44 (MBA/MCA)">2042-44 (MBA/MCA)</option>
+                            <option value="2043-45 (MBA/MCA)">2043-45 (MBA/MCA)</option>
+                            <option value="2044-46 (MBA/MCA)">2044-46 (MBA/MCA)</option>
+                            <option value="2045-47 (MBA/MCA)">2045-47 (MBA/MCA)</option>
+                            <option value="2046-48 (MBA/MCA)">2046-48 (MBA/MCA)</option>
+                            <option value="2047-49 (MBA/MCA)">2047-49 (MBA/MCA)</option>
+                            <option value="2048-50 (MBA/MCA)">2048-50 (MBA/MCA)</option>
+                            <option value="2049-51 (MBA/MCA)">2049-51 (MBA/MCA)</option>
+                            <option value="2050-52 (MBA/MCA)">2050-52 (MBA/MCA)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                
+                <!-- Section -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="section">
+                        Section
+                    </label>
+                    <select id="section" name="section"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Section</option>
+                        <option value="A">Section A</option>
+                        <option value="B">Section B</option>
+                        <option value="C">Section C</option>
+                        <option value="D">Section D</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Submit Buttons -->
+            <div class="flex justify-end space-x-4 pt-4 border-t border-gray-100">
+                <a href="{{ url_for('students_list') }}"
+                    class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition">
+                    Cancel
+                </a>
+                <button type="submit"
+                    class="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-xl hover:from-cyan-600 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 transition shadow-lg">
+                    <i class="fas fa-save mr-2"></i>Add Student
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

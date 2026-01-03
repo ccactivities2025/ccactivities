@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Dashboard</h1>
+            {% if is_coordinator %}
+            <p class="text-gray-500 mt-1">Overview of <span class="font-semibold text-primary">{{ user_department }}</span> department activities.</p>
+            {% else %}
+            <p class="text-gray-500 mt-1">Overview of student activities and criteria completion.</p>
+            {% endif %}
+        </div>
+        {% if is_coordinator %}
+        <div class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl font-medium">
+            <i class="fas fa-building mr-2"></i>{{ user_department }} Department
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-6">
+        <!-- Total Students -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div class="order-2 md:order-1">
+                    <p class="text-xs md:text-sm text-gray-500 font-medium">{% if is_coordinator %}Dept Students{% else %}Students{% endif %}</p>
+                    <p class="text-2xl md:text-3xl font-bold text-gray-800 mt-1">{{ stats.total_students }}</p>
+                    <p class="text-xs text-gray-400 mt-1 hidden md:block">{% if is_coordinator %}{{ user_department }}{% else %}Enrolled{% endif %}</p>
+                </div>
+                <div class="w-10 h-10 md:w-14 md:h-14 bg-blue-100 rounded-xl flex items-center justify-center order-1 md:order-2 mb-2 md:mb-0">
+                    <i class="fas fa-users text-lg md:text-2xl text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activities Verified -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div class="order-2 md:order-1">
+                    <p class="text-xs md:text-sm text-gray-500 font-medium">Verified</p>
+                    <p class="text-2xl md:text-3xl font-bold text-gray-800 mt-1">{{ stats.activities_verified }}</p>
+                    <p class="text-xs text-gray-400 mt-1 hidden md:block">Activities</p>
+                </div>
+                <div class="w-10 h-10 md:w-14 md:h-14 bg-green-100 rounded-xl flex items-center justify-center order-1 md:order-2 mb-2 md:mb-0">
+                    <i class="fas fa-check-circle text-lg md:text-2xl text-green-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Completion Rate -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div class="order-2 md:order-1">
+                    <p class="text-xs md:text-sm text-gray-500 font-medium">Rate</p>
+                    <p class="text-2xl md:text-3xl font-bold text-gray-800 mt-1">{{ stats.completion_rate }}%</p>
+                    <p class="text-xs text-gray-400 mt-1 hidden md:block">Progress</p>
+                </div>
+                <div class="w-10 h-10 md:w-14 md:h-14 bg-purple-100 rounded-xl flex items-center justify-center order-1 md:order-2 mb-2 md:mb-0">
+                    <i class="fas fa-chart-line text-lg md:text-2xl text-purple-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pending Action -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div class="order-2 md:order-1">
+                    <p class="text-xs md:text-sm text-gray-500 font-medium">Pending</p>
+                    <p class="text-2xl md:text-3xl font-bold text-gray-800 mt-1">{{ stats.pending_action }}</p>
+                    <p class="text-xs text-gray-400 mt-1 hidden md:block">Verification</p>
+                </div>
+                <div class="w-10 h-10 md:w-14 md:h-14 bg-orange-100 rounded-xl flex items-center justify-center order-1 md:order-2 mb-2 md:mb-0">
+                    <i class="fas fa-clock text-lg md:text-2xl text-orange-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        {% if not is_coordinator %}
+        <!-- Total Departments -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div class="order-2 md:order-1">
+                    <p class="text-xs md:text-sm text-gray-500 font-medium">Depts</p>
+                    <p class="text-2xl md:text-3xl font-bold text-gray-800 mt-1">{{ stats.total_departments }}</p>
+                    <p class="text-xs text-gray-400 mt-1 hidden md:block">Active</p>
+                </div>
+                <div class="w-10 h-10 md:w-14 md:h-14 bg-indigo-100 rounded-xl flex items-center justify-center order-1 md:order-2 mb-2 md:mb-0">
+                    <i class="fas fa-building text-lg md:text-2xl text-indigo-600"></i>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+        <!-- Department Completion Rates -->
+        <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
+            <h3 class="text-base md:text-lg font-semibold text-gray-800 mb-4">
+                <i class="fas fa-building mr-2 text-primary"></i>Department Completion
+            </h3>
+            <p class="text-xs md:text-sm text-gray-500 mb-4">Criteria met per department</p>
+            <div class="h-64 md:h-72">
+                <canvas id="departmentChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Activity Status -->
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                <i class="fas fa-chart-pie mr-2 text-primary"></i>Activity Status
+            </h3>
+            <p class="text-sm text-gray-500 mb-4">Current distribution of activity statuses</p>
+            <div class="flex items-center justify-center" style="height: 280px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800">
+                    <i class="fas fa-history mr-2 text-primary"></i>Recent Activity
+                </h3>
+                <p class="text-sm text-gray-500">Latest submissions and verifications</p>
+            </div>
+            <a href="{{ url_for('activities_list') }}" class="text-primary hover:underline text-sm">View All →</a>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-gray-200">
+                        <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Student</th>
+                        <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Activity</th>
+                        <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Date</th>
+                        <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if recent_activities %}
+                        {% for activity in recent_activities %}
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center">
+                                    <div class="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mr-3">
+                                        <span class="text-white text-xs font-semibold">{{ activity.students.name[0] if activity.students else 'S' }}</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-800">{{ activity.students.name if activity.students else 'Unknown' }}</p>
+                                        <p class="text-xs text-gray-500">{{ activity.students.student_id if activity.students else '' }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 text-gray-600">{{ activity.activity_name }}</td>
+                            <td class="py-3 px-4 text-gray-600">{{ activity.activity_date }}</td>
+                            <td class="py-3 px-4">
+                                {% if activity.status == 'verified' %}
+                                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Verified</span>
+                                {% elif activity.status == 'pending' %}
+                                <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Pending</span>
+                                {% elif activity.status == 'rejected' %}
+                                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">Rejected</span>
+                                {% else %}
+                                <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">{{ activity.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="py-8 text-center text-gray-500">
+                                <i class="fas fa-inbox text-4xl mb-3 block"></i>
+                                No recent activities found.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Department Completion Chart
+    const deptCtx = document.getElementById('departmentChart').getContext('2d');
+    const deptLabels = {{ dept_stats.keys()|list|tojson|safe }};
+    const deptData = {{ dept_stats.values()|list|tojson|safe }};
+    
+    // Vibrant gradient colors for departments
+    const colors = [
+        '#6366F1', // indigo
+        '#8B5CF6', // violet
+        '#06B6D4', // cyan
+        '#10B981', // emerald
+        '#F59E0B', // amber
+        '#EF4444', // red
+        '#EC4899', // pink
+        '#3B82F6', // blue
+        '#22C55E', // green
+        '#F97316', // orange
+        '#A855F7', // purple
+        '#14B8A6', // teal
+        '#F43F5E', // rose
+    ];
+    
+    if (deptLabels.length > 0) {
+        new Chart(deptCtx, {
+            type: 'bar',
+            data: {
+                labels: deptLabels,
+                datasets: [{
+                    label: 'Completion %',
+                    data: deptData,
+                    backgroundColor: colors.slice(0, deptLabels.length),
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    barThickness: 28,
+                    maxBarThickness: 35
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        titleFont: { size: 13, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y + '% completed';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: { 
+                            callback: value => value + '%',
+                            font: { size: 11 },
+                            color: '#6B7280'
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 11, weight: '500' },
+                            color: '#374151'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        document.getElementById('departmentChart').parentElement.innerHTML = '<p class="text-center text-gray-500 py-8">No department data available</p>';
+    }
+    
+    // Activity Status Chart - Improved Doughnut
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    const verifiedCount = {{ stats.activities_verified }};
+    const pendingCount = {{ stats.pending_action }};
+    const rejectedCount = {{ stats.rejected_count }};
+    const totalActivities = verifiedCount + pendingCount + rejectedCount;
+    
+    if (totalActivities > 0) {
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Verified', 'Pending', 'Rejected'],
+                datasets: [{
+                    data: [verifiedCount, pendingCount, rejectedCount],
+                    backgroundColor: [
+                        '#10B981', // emerald green
+                        '#F59E0B', // amber
+                        '#EF4444'  // red
+                    ],
+                    hoverBackgroundColor: [
+                        '#059669',
+                        '#D97706',
+                        '#DC2626'
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            font: { size: 12, weight: '500' },
+                            color: '#374151'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        titleFont: { size: 13, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed;
+                                const percentage = ((value / totalActivities) * 100).toFixed(1);
+                                return context.label + ': ' + value + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        document.getElementById('statusChart').parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-gray-400"><i class="fas fa-chart-pie text-5xl mb-3"></i><p>No activity data yet</p></div>';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Entry - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <!-- Page Header -->
+    <div>
+        <h1 class="text-xl md:text-3xl font-bold text-gray-800">Master Data Entry</h1>
+        <p class="text-sm md:text-base text-gray-500 mt-1">Record new evidence for student criteria.</p>
+    </div>
+    
+    <!-- Entry Form Card -->
+    <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
+        <div class="flex items-center mb-4 md:mb-6">
+            <div class="w-8 h-8 md:w-10 md:h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg flex items-center justify-center mr-3">
+                <i class="fas fa-plus-circle text-white text-sm md:text-base"></i>
+            </div>
+            <div>
+                <h3 class="text-base md:text-lg font-semibold text-gray-800">New Activity Record</h3>
+                <p class="text-xs md:text-sm text-gray-500">Fill in the details below. Student information will auto-populate based on ID.</p>
+            </div>
+        </div>
+        
+        <form method="POST" action="{{ url_for('data_entry') }}" enctype="multipart/form-data" class="space-y-4 md:space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <!-- Academic Year -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="academic_year">
+                        Academic Year
+                    </label>
+                    <input type="text" id="academic_year" name="academic_year" value="{{ academic_year }}" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                
+                <!-- Student ID Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="student_select">
+                        Student ID
+                    </label>
+                    <select id="student_select" name="student_id" required onchange="fetchStudentDetails()"
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Student ID</option>
+                        {% for student in students %}
+                        <option value="{{ student.id }}" data-student="{{ student|tojson|e }}">{{ student.student_id }} - {{ student.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-xs text-gray-400 mt-1">Select ID to auto-fill details</p>
+                </div>
+                
+                <!-- Student Name (Auto-filled) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="student_name">
+                        Student Name
+                    </label>
+                    <input type="text" id="student_name" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base"
+                        placeholder="Auto-filled from Student ID">
+                </div>
+                
+                <!-- Department (Auto-filled) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="department">
+                        Department
+                    </label>
+                    <input type="text" id="department" readonly
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base"
+                        placeholder="Auto-filled from Student ID">
+                </div>
+                
+                <!-- PMC Criterion -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="criterion">
+                        PMC Criterion
+                    </label>
+                    <select id="criterion" name="criterion" required
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Criterion</option>
+                        {% for c in criteria %}
+                        <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                        {% endfor %}
+                        {% if not criteria %}
+                        <option value="PMC1">PMC1 - Academic Excellence</option>
+                        <option value="PMC2">PMC2 - Sports & Games</option>
+                        <option value="PMC3">PMC3 - Cultural Activities</option>
+                        <option value="PMC4">PMC4 - Community Service</option>
+                        <option value="PMC5">PMC5 - Technical Skills</option>
+                        <option value="PMC6">PMC6 - Leadership</option>
+                        <option value="PMC7">PMC7 - Innovation</option>
+                        {% endif %}
+                    </select>
+                </div>
+                
+                <!-- Activity Date -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="activity_date">
+                        Activity Date
+                    </label>
+                    <input type="date" id="activity_date" name="activity_date" required
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+            </div>
+            
+            <!-- Activity Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="activity_name">
+                    Activity Name
+                </label>
+                <input type="text" id="activity_name" name="activity_name" required
+                    class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder="Enter the name of the activity">
+            </div>
+            
+            <!-- Mentor Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="mentor_name">
+                    Mentor Name
+                </label>
+                <input type="text" id="mentor_name" name="mentor_name"
+                    class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder="Enter the mentor/guide name (if any)">
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <!-- Evidence Type -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="evidence_type">
+                        Evidence Type
+                    </label>
+                    <select id="evidence_type" name="evidence_type" required
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Type</option>
+                        <option value="certificate">Certificate</option>
+                        <option value="photo">Photo/Image</option>
+                        <option value="document">Document/PDF</option>
+                        <option value="link">External Link</option>
+                        <option value="video">Video</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                
+                <!-- Evidence Link -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="evidence_link">
+                        Evidence Link
+                    </label>
+                    <input type="url" id="evidence_link" name="evidence_link"
+                        class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="Link to Google Drive or Portfolio">
+                    <p class="text-xs text-gray-400 mt-1">Link to Google Drive or Portfolio</p>
+                </div>
+            </div>
+            
+            <!-- File Upload -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="evidence_file">
+                    Upload Evidence File (Optional)
+                </label>
+                <div class="mt-1 flex justify-center px-4 md:px-6 pt-4 md:pt-5 pb-4 md:pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-primary transition">
+                    <div class="space-y-1 text-center">
+                        <i class="fas fa-cloud-upload-alt text-3xl md:text-4xl text-gray-400"></i>
+                        <div class="flex flex-wrap justify-center text-xs md:text-sm text-gray-600">
+                            <label for="evidence_file" class="relative cursor-pointer rounded-md font-medium text-primary hover:text-secondary">
+                                <span>Upload a file</span>
+                                <input id="evidence_file" name="evidence_file" type="file" class="sr-only" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                            </label>
+                            <p class="pl-1">or drag and drop</p>
+                        </div>
+                        <p class="text-xs text-gray-500">PDF, PNG, JPG, DOC up to 10MB</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Description/Notes -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5 md:mb-2" for="description">
+                    Description / Notes (Optional)
+                </label>
+                <textarea id="description" name="description" rows="3"
+                    class="w-full px-3 py-2.5 md:px-4 md:py-3 bg-white border border-gray-200 rounded-xl text-gray-700 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                    placeholder="Additional details about the activity..."></textarea>
+            </div>
+            
+            <!-- Submit Button -->
+            <div class="flex flex-col sm:flex-row justify-end gap-3 sm:space-x-4">
+                <button type="reset"
+                    class="px-4 md:px-6 py-2.5 md:py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition text-sm md:text-base">
+                    <i class="fas fa-undo mr-2"></i>Reset
+                </button>
+                <button type="submit"
+                    class="px-6 md:px-8 py-2.5 md:py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-xl hover:from-cyan-600 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 transition transform hover:scale-[1.02] shadow-lg text-sm md:text-base">
+                    <i class="fas fa-paper-plane mr-2"></i>Submit Entry
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Quick Tips -->
+    <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 md:p-6">
+        <div class="flex flex-col sm:flex-row items-start">
+            <div class="w-8 h-8 md:w-10 md:h-10 bg-blue-100 rounded-lg flex items-center justify-center mb-3 sm:mb-0 sm:mr-4 flex-shrink-0">
+                <i class="fas fa-lightbulb text-blue-600 text-sm md:text-base"></i>
+            </div>
+            <div>
+                <h4 class="font-semibold text-blue-800 mb-2 text-sm md:text-base">Quick Tips</h4>
+                <ul class="text-xs md:text-sm text-blue-700 space-y-1">
+                    <li>• Make sure to upload clear evidence documents</li>
+                    <li>• Use Google Drive links for large files</li>
+                    <li>• Activities will be reviewed by the admin before verification</li>
+                    <li>• You can track your submissions in the Activities section</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Set today's date as default
+    document.getElementById('activity_date').valueAsDate = new Date();
+    
+    // Fetch student details when ID is selected
+    function fetchStudentDetails() {
+        const select = document.getElementById('student_select');
+        const selectedOption = select.options[select.selectedIndex];
+        
+        if (selectedOption && selectedOption.dataset.student) {
+            try {
+                const student = JSON.parse(selectedOption.dataset.student);
+                document.getElementById('student_name').value = student.name || '';
+                document.getElementById('department').value = student.department || '';
+            } catch (e) {
+                console.error('Error parsing student data:', e);
+            }
+        } else {
+            document.getElementById('student_name').value = '';
+            document.getElementById('department').value = '';
+        }
+    }
+    
+    // File upload preview
+    const fileInput = document.getElementById('evidence_file');
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            if (fileName) {
+                const label = this.closest('.space-y-1');
+                label.innerHTML = `
+                    <i class="fas fa-file-check text-4xl text-green-500"></i>
+                    <p class="text-sm text-gray-700 font-medium">${fileName}</p>
+                    <p class="text-xs text-gray-500">Click to change file</p>
+                `;
+            }
+        });
+    }
+</script>
+{% endblock %}
