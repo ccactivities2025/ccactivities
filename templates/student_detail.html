@@ -15,6 +15,14 @@
                 <p class="text-sm md:text-base text-gray-500 mt-1">Student ID: {{ student.student_id }}</p>
             </div>
         </div>
+        {% if session.get('role') in ['admin', 'coordinator'] %}
+        <div class="flex space-x-3">
+            <a href="{{ url_for('edit_student', id=student.id) }}" 
+                class="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl hover:from-amber-600 hover:to-orange-600 transition flex items-center shadow-lg">
+                <i class="fas fa-edit mr-2"></i>Edit Profile
+            </a>
+        </div>
+        {% endif %}
     </div>
     
     <!-- Student Info Card -->
@@ -22,9 +30,14 @@
         <!-- Profile Card -->
         <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100">
             <div class="text-center mb-4 md:mb-6">
-                <div class="w-16 h-16 md:w-24 md:h-24 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
-                    <span class="text-white text-xl md:text-3xl font-bold">{{ student.name[0] }}</span>
+                {% if student.profile_picture %}
+                <img src="{{ student.profile_picture }}" alt="{{ student.name }}" 
+                    class="w-20 h-20 md:w-28 md:h-28 rounded-full object-cover mx-auto mb-3 md:mb-4 border-4 border-gray-100">
+                {% else %}
+                <div class="w-20 h-20 md:w-28 md:h-28 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                    <span class="text-white text-2xl md:text-4xl font-bold">{{ student.name[0] }}</span>
                 </div>
+                {% endif %}
                 <h3 class="text-lg md:text-xl font-semibold text-gray-800">{{ student.name }}</h3>
                 <p class="text-gray-500 text-sm md:text-base">{{ student.student_id }}</p>
             </div>

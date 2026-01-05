@@ -50,6 +50,7 @@
             }
         }
     </style>
+    {% block extra_css %}{% endblock %}
 </head>
 <body class="bg-gray-50 min-h-screen">
     <!-- Mobile Overlay -->
@@ -79,9 +80,13 @@
             <div class="px-6 mb-6">
                 <div class="text-xs text-indigo-400 mb-2">Signed in as</div>
                 <div class="flex items-center space-x-3 bg-white/10 rounded-lg p-3">
+                    {% if session.get('profile_picture') %}
+                    <img src="{{ session.get('profile_picture') }}" alt="Profile" class="w-10 h-10 rounded-full object-cover">
+                    {% else %}
                     <div class="w-10 h-10 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 flex items-center justify-center text-white font-bold">
                         {{ session.get('name', 'S')[0] }}
                     </div>
+                    {% endif %}
                     <div>
                         <p class="font-medium text-sm">{{ session.get('name', 'Student') }}</p>
                         <p class="text-xs text-indigo-300">Student</p>
@@ -166,5 +171,20 @@
         });
     </script>
     {% block scripts %}{% endblock %}
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Footer -->
+    <footer class="md:ml-64 py-3 bg-gray-50 border-t border-gray-200">
+        <div class="max-w-6xl mx-auto px-4 md:px-5">
+            <div class="text-center">
+                <p class="text-xs text-gray-400 flex items-center justify-center gap-2">
+                    Powered by 
+                    <a href="https://zeonytechnologies.com" target="_blank" rel="noopener noreferrer" class="inline-block hover:opacity-80 transition-all duration-300 hover:scale-105">
+                        <img src="{{ url_for('static', filename='img/zeony logo.png') }}" alt="Zeony Technologies" class="h-8 w-auto">
+                    </a>
+                </p>
+            </div>
+        </div>
+    </footer>
 </body>
 </html>

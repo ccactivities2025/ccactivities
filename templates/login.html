@@ -12,8 +12,8 @@
         .card-hover:hover { transform: translateY(-4px); }
     </style>
 </head>
-<body class="min-h-screen bg-slate-100">
-    <div class="min-h-screen flex">
+<body class="min-h-screen bg-slate-100 flex flex-col">
+    <div class="flex-1 flex">
         <!-- Left Side - Branding -->
         <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-800 p-12 flex-col justify-between relative overflow-hidden">
             <!-- Background Pattern -->
@@ -57,7 +57,7 @@
             </div>
             
             <div class="relative z-10 text-indigo-200 text-sm">
-                &copy; 2026 ZEONY Technologies
+                
             </div>
         </div>
         
@@ -161,13 +161,23 @@
                     </form>
                 </div>
                 
-                <!-- Mobile Footer -->
-                <p class="lg:hidden text-center text-slate-400 text-sm mt-8">
-                    &copy; 2026 PMC Learners Profile Tracker
-                </p>
             </div>
         </div>
     </div>
+    
+    <!-- Footer -->
+    <footer class="py-3 bg-white border-t border-gray-200">
+        <div class="max-w-6xl mx-auto px-4 md:px-5">
+            <div class="text-center">
+                <p class="text-xs text-gray-400 flex items-center justify-center gap-2">
+                    Powered by 
+                    <a href="https://zeonytechnologies.com" target="_blank" rel="noopener noreferrer" class="inline-block hover:opacity-80 transition-all duration-300 hover:scale-105">
+                        <img src="{{ url_for('static', filename='img/zeony logo.png') }}" alt="Zeony Technologies" class="h-8 w-auto">
+                    </a>
+                </p>
+            </div>
+        </div>
+    </footer>
     
     <script>
         function togglePassword() {

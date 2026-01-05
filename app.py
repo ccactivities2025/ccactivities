@@ -1,10 +1,12 @@
 import os
+import base64
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from functools import wraps
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from supabase import create_client, Client
 import json
+from werkzeug.utils import secure_filename
 
 # Load environment variables
 load_dotenv()
@@ -13,10 +15,38 @@ app = Flask(__name__)
 app.secret_key = os.getenv('SECRET_KEY', 'your-secret-key-here-change-in-production')
 app.permanent_session_lifetime = timedelta(days=7)
 
+# Configure upload folder
+UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads', 'profiles')
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max
+
+# Ensure upload folder exists
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 # Initialize Supabase client
 supabase_url = os.getenv('SUPABASE_URL')
 supabase_key = os.getenv('SUPABASE_KEY')
 supabase: Client = create_client(supabase_url, supabase_key)
+
+# ========================
+# BEFORE REQUEST - Load profile picture for students
+# ========================
+
+@app.before_request
+def load_student_profile_picture():
+    """Load profile picture into session for students if not already present"""
+    if session.get('role') == 'student' and session.get('student_id'):
+        if 'profile_picture' not in session or session.get('profile_picture') is None:
+            try:
+                student_result = supabase.table('students').select('profile_picture').eq('student_id', session.get('student_id')).execute()
+                if student_result.data and student_result.data[0].get('profile_picture'):
+                    session['profile_picture'] = student_result.data[0]['profile_picture']
+            except:
+                pass
 
 # ========================
 # DECORATORS
@@ -238,6 +268,10 @@ def get_recent_activities_for_department(department, limit=10):
 # ROUTES - AUTH
 # ========================
 
+@app.route('/favicon.ico')
+def favicon():
+    return '', 204  # Return empty response with no content
+
 @app.route('/')
 def index():
     if 'user_id' in session:
@@ -331,6 +365,7 @@ def student_login():
                         session['name'] = student_data['name']
                         session['role'] = 'student'
                         session['department'] = student_data.get('department', '')
+                        session['profile_picture'] = student_data.get('profile_picture', '')
                         
                         flash(f'Welcome, {student_data["name"]}!', 'success')
                         return redirect(url_for('student_profile'))
@@ -359,6 +394,7 @@ def student_login():
                             session['name'] = student_data['name']
                             session['role'] = 'student'
                             session['department'] = student_data.get('department', '')
+                            session['profile_picture'] = student_data.get('profile_picture', '')
                             
                             flash(f'Welcome, {student_data["name"]}! Your account has been created.', 'success')
                             return redirect(url_for('student_profile'))
@@ -539,12 +575,20 @@ def student_profile():
         return redirect(url_for('dashboard'))
     
     user_id = session.get('user_id')
+    student_id = session.get('student_id')
     user = None
+    student = None
     
     try:
         result = supabase.table('users').select('*').eq('id', user_id).execute()
         if result.data:
             user = result.data[0]
+        
+        # Fetch student record for profile picture
+        if student_id:
+            student_result = supabase.table('students').select('*').eq('student_id', student_id).execute()
+            if student_result.data:
+                student = student_result.data[0]
     except:
         pass
     
@@ -580,7 +624,75 @@ def student_profile():
         
         return redirect(url_for('student_profile'))
     
-    return render_template('student_profile.html', user=user, active_page='profile')
+    return render_template('student_profile.html', user=user, student=student, active_page='profile')
+
+
+@app.route('/student/profile/picture', methods=['POST'])
+@login_required
+def update_student_profile_picture():
+    """Update student profile picture"""
+    if session.get('role') != 'student':
+        flash('This feature is only for students.', 'warning')
+        return redirect(url_for('dashboard'))
+    
+    student_id = session.get('student_id')
+    if not student_id:
+        flash('Student ID not found.', 'danger')
+        return redirect(url_for('student_profile'))
+    
+    cropped_image = request.form.get('cropped_image', '')
+    
+    if cropped_image and cropped_image.startswith('data:image'):
+        try:
+            # Fetch student record
+            student_result = supabase.table('students').select('id, profile_picture').eq('student_id', student_id).execute()
+            if not student_result.data:
+                flash('Student record not found.', 'danger')
+                return redirect(url_for('student_profile'))
+            
+            student = student_result.data[0]
+            old_picture = student.get('profile_picture')
+            
+            # Decode base64 image
+            header, encoded = cropped_image.split(',', 1)
+            image_data = base64.b64decode(encoded)
+            
+            # Generate unique filename
+            ext = 'jpg'
+            if 'png' in header:
+                ext = 'png'
+            elif 'gif' in header:
+                ext = 'gif'
+            elif 'webp' in header:
+                ext = 'webp'
+            
+            filename = f"profile_{student_id}_{datetime.now().strftime('%Y%m%d%H%M%S')}.{ext}"
+            filepath = os.path.join(UPLOAD_FOLDER, 'profiles', filename)
+            
+            # Save image
+            with open(filepath, 'wb') as f:
+                f.write(image_data)
+            
+            # Update database
+            profile_picture_url = f"/static/uploads/profiles/{filename}"
+            supabase.table('students').update({'profile_picture': profile_picture_url}).eq('student_id', student_id).execute()
+            
+            # Update session with new profile picture
+            session['profile_picture'] = profile_picture_url
+            
+            # Delete old picture if exists
+            if old_picture and old_picture.startswith('/static/uploads/'):
+                old_path = old_picture.lstrip('/')
+                if os.path.exists(old_path):
+                    os.remove(old_path)
+            
+            flash('Profile picture updated successfully!', 'success')
+        except Exception as e:
+            flash(f'Error uploading picture: {str(e)}', 'danger')
+    else:
+        flash('No image provided.', 'warning')
+    
+    return redirect(url_for('student_profile'))
 
 # ========================
 # ROUTES - STUDENTS
@@ -648,13 +760,26 @@ def add_student():
     
     if request.method == 'POST':
         try:
+            student_id = request.form.get('student_id', '').strip()
+            
+            # Check if student_id already exists
+            existing = supabase.table('students').select('id').eq('student_id', student_id).execute()
+            if existing.data:
+                flash(f'Student ID "{student_id}" already exists. Please use a different ID.', 'danger')
+                # Fetch departments for dropdown
+                departments = get_departments()
+                return render_template('add_student.html', 
+                                      departments=departments,
+                                      is_coordinator=(user_role == 'coordinator'),
+                                      user_department=user_department)
+            
             # For coordinators, force their department
             department = request.form.get('department')
             if user_role == 'coordinator' and user_department:
                 department = user_department
             
             student_data = {
-                'student_id': request.form.get('student_id'),
+                'student_id': student_id,
                 'name': request.form.get('name'),
                 'email': request.form.get('email', ''),
                 'phone': request.form.get('phone', ''),
@@ -673,7 +798,11 @@ def add_student():
                 flash('Error adding student.', 'danger')
                 
         except Exception as e:
-            flash(f'Error: {str(e)}', 'danger')
+            error_msg = str(e)
+            if '23505' in error_msg or 'duplicate' in error_msg.lower():
+                flash(f'Student ID already exists. Please use a different ID.', 'danger')
+            else:
+                flash(f'Error: {error_msg}', 'danger')
     
     # Fetch departments for dropdown
     departments = get_departments()
@@ -696,6 +825,65 @@ def student_detail(id):
         return render_template('student_detail.html',
                              student=student.data[0],
                              activities=activities.data if activities.data else [])
+    except Exception as e:
+        flash(f'Error: {str(e)}', 'danger')
+        return redirect(url_for('students_list'))
+
+@app.route('/students/edit/<int:id>', methods=['GET', 'POST'])
+@admin_or_coordinator_required
+def edit_student(id):
+    """Edit student profile - accessible by admin and coordinator"""
+    user_role = session.get('role')
+    user_department = session.get('department', '')
+    
+    try:
+        # Fetch student
+        student = supabase.table('students').select('*').eq('id', id).execute()
+        
+        if not student.data:
+            flash('Student not found.', 'danger')
+            return redirect(url_for('students_list'))
+        
+        student_data = student.data[0]
+        
+        # Coordinators can only edit students in their department
+        if user_role == 'coordinator' and user_department:
+            if student_data.get('department') != user_department:
+                flash('You can only edit students in your department.', 'danger')
+                return redirect(url_for('students_list'))
+        
+        if request.method == 'POST':
+            # For coordinators, force their department
+            department = request.form.get('department')
+            if user_role == 'coordinator' and user_department:
+                department = user_department
+            
+            update_data = {
+                'student_id': request.form.get('student_id'),
+                'name': request.form.get('name'),
+                'email': request.form.get('email', ''),
+                'phone': request.form.get('phone', ''),
+                'department': department,
+                'batch': request.form.get('batch'),
+                'section': request.form.get('section', ''),
+            }
+            
+            result = supabase.table('students').update(update_data).eq('id', id).execute()
+            
+            if result.data:
+                flash('Student updated successfully!', 'success')
+                return redirect(url_for('student_detail', id=id))
+            else:
+                flash('Error updating student.', 'danger')
+                
+        # Fetch departments for dropdown
+        departments = get_departments()
+        return render_template('edit_student.html',
+                              student=student_data,
+                              departments=departments,
+                              is_coordinator=(user_role == 'coordinator'),
+                              user_department=user_department)
+        
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
         return redirect(url_for('students_list'))
@@ -1080,28 +1268,151 @@ def delete_user(id):
 # ========================
 
 @app.route('/reports')
-@admin_required
+@admin_or_coordinator_required
 def reports():
-    return render_template('reports.html')
+    user_role = session.get('role')
+    user_department = session.get('department', '')
+    is_coordinator = (user_role == 'coordinator')
+    return render_template('reports.html', is_coordinator=is_coordinator, user_department=user_department)
+
+@app.route('/reports/stats')
+@admin_or_coordinator_required
+def reports_stats():
+    """API endpoint for report statistics"""
+    try:
+        user_role = session.get('role')
+        user_department = session.get('department', '')
+        
+        # Fetch students
+        if user_role == 'coordinator' and user_department:
+            students_data = supabase.table('students').select('id').eq('department', user_department).execute()
+            student_ids = [s['id'] for s in students_data.data] if students_data.data else []
+            
+            # Fetch activities for those students
+            if student_ids:
+                activities_data = supabase.table('activities').select('status').in_('student_id', student_ids).execute()
+            else:
+                activities_data = {'data': []}
+        else:
+            students_data = supabase.table('students').select('id').execute()
+            activities_data = supabase.table('activities').select('status').execute()
+        
+        total_students = len(students_data.data) if students_data.data else 0
+        activities = activities_data.data if hasattr(activities_data, 'data') and activities_data.data else []
+        
+        verified = sum(1 for a in activities if a.get('status') == 'verified')
+        pending = sum(1 for a in activities if a.get('status') == 'pending')
+        total_activities = len(activities)
+        completion_rate = round(verified / total_activities * 100) if total_activities > 0 else 0
+        
+        return jsonify({
+            'total_students': total_students,
+            'verified': verified,
+            'pending': pending,
+            'completion_rate': completion_rate
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/reports/export')
-@admin_required
+@admin_or_coordinator_required
 def export_report():
     try:
         report_type = request.args.get('type', 'activities')
+        export_format = request.args.get('format', 'csv')  # Default to CSV for Excel/Sheets
+        
+        user_role = session.get('role')
+        user_department = session.get('department', '')
         
         if report_type == 'activities':
-            data = supabase.table('activities').select('*, students(name, student_id, department)').execute()
+            if user_role == 'coordinator' and user_department:
+                # Get student IDs from coordinator's department
+                students_data = supabase.table('students').select('id').eq('department', user_department).execute()
+                student_ids = [s['id'] for s in students_data.data] if students_data.data else []
+                
+                if student_ids:
+                    data = supabase.table('activities').select('*, students(name, student_id, department)').in_('student_id', student_ids).execute()
+                else:
+                    data = {'data': []}
+            else:
+                data = supabase.table('activities').select('*, students(name, student_id, department)').execute()
+            filename = f'activities_report_{datetime.now().strftime("%Y%m%d_%H%M%S")}'
         elif report_type == 'students':
-            data = supabase.table('students').select('*').execute()
+            if user_role == 'coordinator' and user_department:
+                data = supabase.table('students').select('*').eq('department', user_department).execute()
+            else:
+                data = supabase.table('students').select('*').execute()
+            filename = f'students_report_{datetime.now().strftime("%Y%m%d_%H%M%S")}'
         else:
             data = {'data': []}
+            filename = 'report'
         
-        # Return as JSON for now (can be converted to CSV/Excel)
-        return jsonify(data.data if data.data else [])
+        records = data.data if data.data else []
+        
+        if not records:
+            flash('No data to export.', 'warning')
+            return redirect(url_for('reports'))
+        
+        # Export as CSV (opens in Excel/Sheets)
+        import csv
+        import io
+        from flask import Response
+        
+        output = io.StringIO()
+        
+        if report_type == 'activities':
+            # Flatten activities data
+            fieldnames = ['id', 'student_name', 'student_id', 'department', 'criteria_name', 'activity_name', 
+                         'event_date', 'description', 'evidence_type', 'evidence_link', 'status', 
+                         'verified_by', 'verified_at', 'remarks', 'academic_year', 'created_at']
+            writer = csv.DictWriter(output, fieldnames=fieldnames)
+            writer.writeheader()
+            
+            for record in records:
+                student_info = record.get('students', {}) or {}
+                row = {
+                    'id': record.get('id', ''),
+                    'student_name': student_info.get('name', ''),
+                    'student_id': student_info.get('student_id', ''),
+                    'department': student_info.get('department', ''),
+                    'criteria_name': record.get('criteria_name', ''),
+                    'activity_name': record.get('activity_name', ''),
+                    'event_date': record.get('event_date', ''),
+                    'description': record.get('description', ''),
+                    'evidence_type': record.get('evidence_type', ''),
+                    'evidence_link': record.get('evidence_link', ''),
+                    'status': record.get('status', ''),
+                    'verified_by': record.get('verified_by', ''),
+                    'verified_at': record.get('verified_at', ''),
+                    'remarks': record.get('remarks', ''),
+                    'academic_year': record.get('academic_year', ''),
+                    'created_at': record.get('created_at', '')
+                }
+                writer.writerow(row)
+        else:
+            # Students data
+            fieldnames = ['id', 'student_id', 'name', 'department', 'email', 'phone', 'profile_picture', 'created_at']
+            writer = csv.DictWriter(output, fieldnames=fieldnames)
+            writer.writeheader()
+            
+            for record in records:
+                row = {field: record.get(field, '') for field in fieldnames}
+                writer.writerow(row)
+        
+        # Return as downloadable CSV file
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = Response(
+            csv_data,
+            mimetype='text/csv',
+            headers={'Content-Disposition': f'attachment;filename={filename}.csv'}
+        )
+        return response
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        flash(f'Export error: {str(e)}', 'danger')
+        return redirect(url_for('reports'))
 
 # ========================
 # ROUTES - PROFILE

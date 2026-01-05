@@ -2,6 +2,52 @@
 
 {% block title %}My Profile - PMC Students{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+<style>
+    .profile-avatar-container {
+        position: relative;
+        cursor: pointer;
+    }
+    .profile-avatar-container:hover .avatar-overlay {
+        opacity: 1;
+    }
+    .avatar-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .cropper-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.7);
+        z-index: 50;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+    .cropper-modal-overlay.active {
+        display: flex;
+    }
+    .cropper-container-box {
+        max-width: 500px;
+        max-height: 500px;
+    }
+    .cropper-controls button {
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <!-- Page Header -->
 <div class="mb-8">
@@ -13,10 +59,21 @@
     <!-- Profile Card -->
     <div class="bg-white rounded-xl shadow-lg p-8">
         <div class="flex flex-col items-center text-center">
-            <!-- Avatar -->
-            <div class="w-24 h-24 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 flex items-center justify-center text-white text-4xl font-bold mb-4">
-                {{ session.get('name', 'S')[0] }}
+            <!-- Avatar with Edit -->
+            <div class="profile-avatar-container w-24 h-24 rounded-full mb-4" onclick="document.getElementById('profile_image_input').click()">
+                {% if student and student.profile_picture %}
+                <img src="{{ student.profile_picture }}" alt="Profile" class="w-24 h-24 rounded-full object-cover">
+                {% else %}
+                <div class="w-24 h-24 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 flex items-center justify-center text-white text-4xl font-bold">
+                    {{ session.get('name', 'S')[0] }}
+                </div>
+                {% endif %}
+                <div class="avatar-overlay">
+                    <i class="fas fa-camera text-white text-2xl"></i>
+                </div>
             </div>
+            <p class="text-xs text-gray-400 mb-2">Click to change photo</p>
+            <input type="file" id="profile_image_input" accept="image/*" class="hidden" onchange="openCropperModal(this)">
             
             <!-- Name & ID -->
             <h2 class="text-xl font-bold text-gray-800">{{ session.get('name', 'Student') }}</h2>
@@ -108,4 +165,126 @@
         <i class="fas fa-sign-out-alt mr-2"></i>Logout
     </a>
 </div>
+
+<!-- Cropper Modal -->
+<div id="cropperModal" class="cropper-modal-overlay">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-lg w-full mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-800">Crop Profile Picture</h3>
+            <button onclick="closeCropperModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="cropper-container-box mb-4">
+            <img id="cropperImage" src="" alt="Crop preview" style="max-width: 100%;">
+        </div>
+        
+        <!-- Controls -->
+        <div class="cropper-controls flex flex-wrap gap-2 justify-center mb-4">
+            <button onclick="rotateImage(-90)" class="bg-gray-100 hover:bg-gray-200 text-gray-700">
+                <i class="fas fa-undo"></i> Rotate Left
+            </button>
+            <button onclick="rotateImage(90)" class="bg-gray-100 hover:bg-gray-200 text-gray-700">
+                <i class="fas fa-redo"></i> Rotate Right
+            </button>
+            <button onclick="zoomImage(0.1)" class="bg-gray-100 hover:bg-gray-200 text-gray-700">
+                <i class="fas fa-search-plus"></i> Zoom In
+            </button>
+            <button onclick="zoomImage(-0.1)" class="bg-gray-100 hover:bg-gray-200 text-gray-700">
+                <i class="fas fa-search-minus"></i> Zoom Out
+            </button>
+        </div>
+        
+        <div class="flex gap-3 justify-end">
+            <button onclick="closeCropperModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium">
+                Cancel
+            </button>
+            <button onclick="saveCroppedImage()" class="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg font-medium">
+                <i class="fas fa-check mr-1"></i> Save Photo
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for profile picture upload -->
+<form id="profilePictureForm" action="{{ url_for('update_student_profile_picture') }}" method="POST" class="hidden">
+    <input type="hidden" name="cropped_image" id="croppedImageData">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+<script>
+let cropper = null;
+
+function openCropperModal(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const cropperImage = document.getElementById('cropperImage');
+            cropperImage.src = e.target.result;
+            
+            document.getElementById('cropperModal').classList.add('active');
+            
+            // Destroy existing cropper if any
+            if (cropper) {
+                cropper.destroy();
+            }
+            
+            // Initialize new cropper
+            cropper = new Cropper(cropperImage, {
+                aspectRatio: 1,
+                viewMode: 1,
+                dragMode: 'move',
+                autoCropArea: 1,
+                restore: false,
+                guides: true,
+                center: true,
+                highlight: false,
+                cropBoxMovable: true,
+                cropBoxResizable: true,
+                toggleDragModeOnDblclick: false,
+            });
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function closeCropperModal() {
+    document.getElementById('cropperModal').classList.remove('active');
+    if (cropper) {
+        cropper.destroy();
+        cropper = null;
+    }
+    document.getElementById('profile_image_input').value = '';
+}
+
+function rotateImage(degrees) {
+    if (cropper) {
+        cropper.rotate(degrees);
+    }
+}
+
+function zoomImage(ratio) {
+    if (cropper) {
+        cropper.zoom(ratio);
+    }
+}
+
+function saveCroppedImage() {
+    if (cropper) {
+        const canvas = cropper.getCroppedCanvas({
+            width: 300,
+            height: 300,
+            imageSmoothingEnabled: true,
+            imageSmoothingQuality: 'high',
+        });
+        
+        const croppedData = canvas.toDataURL('image/jpeg', 0.9);
+        document.getElementById('croppedImageData').value = croppedData;
+        document.getElementById('profilePictureForm').submit();
+    }
+}
+</script>
 {% endblock %}

@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Student - PMC Learners Profile Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center space-x-4">
+        <a href="{{ url_for('student_detail', id=student.id) }}" class="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+            <i class="fas fa-arrow-left text-gray-600"></i>
+        </a>
+        <div>
+            <h1 class="text-xl md:text-3xl font-bold text-gray-800">Edit Student</h1>
+            <p class="text-gray-500 mt-1 text-sm md:text-base">Update student information for <span class="font-semibold">{{ student.name }}</span></p>
+        </div>
+    </div>
+    
+    <!-- Form Card -->
+    <div class="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-100 max-w-3xl">
+        <form method="POST" action="{{ url_for('edit_student', id=student.id) }}" id="editStudentForm" class="space-y-6">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Student ID -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="student_id">
+                        Student ID <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="student_id" name="student_id" required
+                        value="{{ student.student_id }}"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="e.g., STU2024001">
+                </div>
+                
+                <!-- Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="name">
+                        Full Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="name" name="name" required
+                        value="{{ student.name }}"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="Enter student's full name">
+                </div>
+                
+                <!-- Email -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="email">
+                        Email Address
+                    </label>
+                    <input type="email" id="email" name="email"
+                        value="{{ student.email or '' }}"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="student@example.com">
+                </div>
+                
+                <!-- Phone -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="phone">
+                        Phone Number
+                    </label>
+                    <input type="tel" id="phone" name="phone"
+                        value="{{ student.phone or '' }}"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                        placeholder="+91 9876543210">
+                </div>
+                
+                <!-- Department -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="department">
+                        Department <span class="text-red-500">*</span>
+                    </label>
+                    {% if is_coordinator and user_department %}
+                    <!-- Coordinator sees locked department field -->
+                    <div class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-700 font-medium">
+                        <i class="fas fa-lock text-gray-400 mr-2"></i>{{ user_department }}
+                    </div>
+                    <input type="hidden" name="department" value="{{ user_department }}">
+                    <p class="text-xs text-gray-500 mt-1">Students can only be in your department</p>
+                    {% else %}
+                    <select id="department" name="department" required
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Department</option>
+                        {% if departments %}
+                            {% for dept in departments %}
+                            <option value="{{ dept.code }}" {% if student.department == dept.code %}selected{% endif %}>{{ dept.code }} - {{ dept.name }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="CSE" {% if student.department == 'CSE' %}selected{% endif %}>CSE - Computer Science & Engineering</option>
+                            <option value="ECE" {% if student.department == 'ECE' %}selected{% endif %}>ECE - Electronics & Communication Engineering</option>
+                            <option value="MECH" {% if student.department == 'MECH' %}selected{% endif %}>MECH - Mechanical Engineering</option>
+                            <option value="CIVIL" {% if student.department == 'CIVIL' %}selected{% endif %}>CIVIL - Civil Engineering</option>
+                        {% endif %}
+                    </select>
+                    {% endif %}
+                </div>
+                
+                <!-- Batch -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="batch">
+                        Batch/Year <span class="text-red-500">*</span>
+                    </label>
+                    <select id="batch" name="batch" required
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Batch</option>
+                        <optgroup label="B.E/B.Tech (4 Years)">
+                            <option value="2022-26" {% if student.batch == '2022-26' %}selected{% endif %}>2022-26</option>
+                            <option value="2023-27" {% if student.batch == '2023-27' %}selected{% endif %}>2023-27</option>
+                            <option value="2024-28" {% if student.batch == '2024-28' %}selected{% endif %}>2024-28</option>
+                            <option value="2025-29" {% if student.batch == '2025-29' %}selected{% endif %}>2025-29</option>
+                            <option value="2026-30" {% if student.batch == '2026-30' %}selected{% endif %}>2026-30</option>
+                            <option value="2027-31" {% if student.batch == '2027-31' %}selected{% endif %}>2027-31</option>
+                            <option value="2028-32" {% if student.batch == '2028-32' %}selected{% endif %}>2028-32</option>
+                            <option value="2029-33" {% if student.batch == '2029-33' %}selected{% endif %}>2029-33</option>
+                            <option value="2030-34" {% if student.batch == '2030-34' %}selected{% endif %}>2030-34</option>
+                            <option value="2031-35" {% if student.batch == '2031-35' %}selected{% endif %}>2031-35</option>
+                            <option value="2032-36" {% if student.batch == '2032-36' %}selected{% endif %}>2032-36</option>
+                            <option value="2033-37" {% if student.batch == '2033-37' %}selected{% endif %}>2033-37</option>
+                            <option value="2034-38" {% if student.batch == '2034-38' %}selected{% endif %}>2034-38</option>
+                            <option value="2035-39" {% if student.batch == '2035-39' %}selected{% endif %}>2035-39</option>
+                            <option value="2036-40" {% if student.batch == '2036-40' %}selected{% endif %}>2036-40</option>
+                            <option value="2037-41" {% if student.batch == '2037-41' %}selected{% endif %}>2037-41</option>
+                            <option value="2038-42" {% if student.batch == '2038-42' %}selected{% endif %}>2038-42</option>
+                            <option value="2039-43" {% if student.batch == '2039-43' %}selected{% endif %}>2039-43</option>
+                            <option value="2040-44" {% if student.batch == '2040-44' %}selected{% endif %}>2040-44</option>
+                            <option value="2041-45" {% if student.batch == '2041-45' %}selected{% endif %}>2041-45</option>
+                            <option value="2042-46" {% if student.batch == '2042-46' %}selected{% endif %}>2042-46</option>
+                            <option value="2043-47" {% if student.batch == '2043-47' %}selected{% endif %}>2043-47</option>
+                            <option value="2044-48" {% if student.batch == '2044-48' %}selected{% endif %}>2044-48</option>
+                            <option value="2045-49" {% if student.batch == '2045-49' %}selected{% endif %}>2045-49</option>
+                            <option value="2046-50" {% if student.batch == '2046-50' %}selected{% endif %}>2046-50</option>
+                            <option value="2047-51" {% if student.batch == '2047-51' %}selected{% endif %}>2047-51</option>
+                            <option value="2048-52" {% if student.batch == '2048-52' %}selected{% endif %}>2048-52</option>
+                            <option value="2049-53" {% if student.batch == '2049-53' %}selected{% endif %}>2049-53</option>
+                            <option value="2050-54" {% if student.batch == '2050-54' %}selected{% endif %}>2050-54</option>
+                        </optgroup>
+                        <optgroup label="MBA/MCA (2 Years)">
+                            <option value="2022-24 (MBA/MCA)" {% if student.batch == '2022-24 (MBA/MCA)' %}selected{% endif %}>2022-24 (MBA/MCA)</option>
+                            <option value="2023-25 (MBA/MCA)" {% if student.batch == '2023-25 (MBA/MCA)' %}selected{% endif %}>2023-25 (MBA/MCA)</option>
+                            <option value="2024-26 (MBA/MCA)" {% if student.batch == '2024-26 (MBA/MCA)' %}selected{% endif %}>2024-26 (MBA/MCA)</option>
+                            <option value="2025-27 (MBA/MCA)" {% if student.batch == '2025-27 (MBA/MCA)' %}selected{% endif %}>2025-27 (MBA/MCA)</option>
+                            <option value="2026-28 (MBA/MCA)" {% if student.batch == '2026-28 (MBA/MCA)' %}selected{% endif %}>2026-28 (MBA/MCA)</option>
+                            <option value="2027-29 (MBA/MCA)" {% if student.batch == '2027-29 (MBA/MCA)' %}selected{% endif %}>2027-29 (MBA/MCA)</option>
+                            <option value="2028-30 (MBA/MCA)" {% if student.batch == '2028-30 (MBA/MCA)' %}selected{% endif %}>2028-30 (MBA/MCA)</option>
+                            <option value="2029-31 (MBA/MCA)" {% if student.batch == '2029-31 (MBA/MCA)' %}selected{% endif %}>2029-31 (MBA/MCA)</option>
+                            <option value="2030-32 (MBA/MCA)" {% if student.batch == '2030-32 (MBA/MCA)' %}selected{% endif %}>2030-32 (MBA/MCA)</option>
+                            <option value="2031-33 (MBA/MCA)" {% if student.batch == '2031-33 (MBA/MCA)' %}selected{% endif %}>2031-33 (MBA/MCA)</option>
+                            <option value="2032-34 (MBA/MCA)" {% if student.batch == '2032-34 (MBA/MCA)' %}selected{% endif %}>2032-34 (MBA/MCA)</option>
+                            <option value="2033-35 (MBA/MCA)" {% if student.batch == '2033-35 (MBA/MCA)' %}selected{% endif %}>2033-35 (MBA/MCA)</option>
+                            <option value="2034-36 (MBA/MCA)" {% if student.batch == '2034-36 (MBA/MCA)' %}selected{% endif %}>2034-36 (MBA/MCA)</option>
+                            <option value="2035-37 (MBA/MCA)" {% if student.batch == '2035-37 (MBA/MCA)' %}selected{% endif %}>2035-37 (MBA/MCA)</option>
+                            <option value="2036-38 (MBA/MCA)" {% if student.batch == '2036-38 (MBA/MCA)' %}selected{% endif %}>2036-38 (MBA/MCA)</option>
+                            <option value="2037-39 (MBA/MCA)" {% if student.batch == '2037-39 (MBA/MCA)' %}selected{% endif %}>2037-39 (MBA/MCA)</option>
+                            <option value="2038-40 (MBA/MCA)" {% if student.batch == '2038-40 (MBA/MCA)' %}selected{% endif %}>2038-40 (MBA/MCA)</option>
+                            <option value="2039-41 (MBA/MCA)" {% if student.batch == '2039-41 (MBA/MCA)' %}selected{% endif %}>2039-41 (MBA/MCA)</option>
+                            <option value="2040-42 (MBA/MCA)" {% if student.batch == '2040-42 (MBA/MCA)' %}selected{% endif %}>2040-42 (MBA/MCA)</option>
+                            <option value="2041-43 (MBA/MCA)" {% if student.batch == '2041-43 (MBA/MCA)' %}selected{% endif %}>2041-43 (MBA/MCA)</option>
+                            <option value="2042-44 (MBA/MCA)" {% if student.batch == '2042-44 (MBA/MCA)' %}selected{% endif %}>2042-44 (MBA/MCA)</option>
+                            <option value="2043-45 (MBA/MCA)" {% if student.batch == '2043-45 (MBA/MCA)' %}selected{% endif %}>2043-45 (MBA/MCA)</option>
+                            <option value="2044-46 (MBA/MCA)" {% if student.batch == '2044-46 (MBA/MCA)' %}selected{% endif %}>2044-46 (MBA/MCA)</option>
+                            <option value="2045-47 (MBA/MCA)" {% if student.batch == '2045-47 (MBA/MCA)' %}selected{% endif %}>2045-47 (MBA/MCA)</option>
+                            <option value="2046-48 (MBA/MCA)" {% if student.batch == '2046-48 (MBA/MCA)' %}selected{% endif %}>2046-48 (MBA/MCA)</option>
+                            <option value="2047-49 (MBA/MCA)" {% if student.batch == '2047-49 (MBA/MCA)' %}selected{% endif %}>2047-49 (MBA/MCA)</option>
+                            <option value="2048-50 (MBA/MCA)" {% if student.batch == '2048-50 (MBA/MCA)' %}selected{% endif %}>2048-50 (MBA/MCA)</option>
+                            <option value="2049-51 (MBA/MCA)" {% if student.batch == '2049-51 (MBA/MCA)' %}selected{% endif %}>2049-51 (MBA/MCA)</option>
+                            <option value="2050-52 (MBA/MCA)" {% if student.batch == '2050-52 (MBA/MCA)' %}selected{% endif %}>2050-52 (MBA/MCA)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                
+                <!-- Section -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="section">
+                        Section
+                    </label>
+                    <select id="section" name="section"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select Section</option>
+                        <option value="A" {% if student.section == 'A' %}selected{% endif %}>Section A</option>
+                        <option value="B" {% if student.section == 'B' %}selected{% endif %}>Section B</option>
+                        <option value="C" {% if student.section == 'C' %}selected{% endif %}>Section C</option>
+                        <option value="D" {% if student.section == 'D' %}selected{% endif %}>Section D</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Submit Buttons -->
+            <div class="flex justify-end space-x-4 pt-4 border-t border-gray-100">
+                <a href="{{ url_for('student_detail', id=student.id) }}"
+                    class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition">
+                    Cancel
+                </a>
+                <button type="submit"
+                    class="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-xl hover:from-cyan-600 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 transition shadow-lg">
+                    <i class="fas fa-save mr-2"></i>Update Student
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

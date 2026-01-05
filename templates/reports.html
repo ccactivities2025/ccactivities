@@ -7,7 +7,14 @@
     <!-- Page Header -->
     <div>
         <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Reports</h1>
-        <p class="text-sm md:text-base text-gray-500 mt-1">Generate and export reports.</p>
+        <p class="text-sm md:text-base text-gray-500 mt-1">
+            Generate and export reports.
+            {% if is_coordinator %}
+            <span class="inline-flex items-center ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-100 text-cyan-800">
+                <i class="fas fa-building mr-1"></i>{{ user_department }}
+            </span>
+            {% endif %}
+        </p>
     </div>
     
     <!-- Report Cards -->
@@ -19,9 +26,9 @@
             </div>
             <h3 class="text-base md:text-lg font-semibold text-gray-800 mb-2">Activities Report</h3>
             <p class="text-xs md:text-sm text-gray-500 mb-3 md:mb-4">Export all student activities with status and evidence details.</p>
-            <a href="{{ url_for('export_report', type='activities') }}" target="_blank"
+            <a href="{{ url_for('export_report', type='activities') }}" 
                 class="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium text-sm md:text-base py-2">
-                <i class="fas fa-download mr-2"></i>Export JSON
+                <i class="fas fa-file-excel mr-2"></i>Export CSV
             </a>
         </div>
         
@@ -32,9 +39,9 @@
             </div>
             <h3 class="text-base md:text-lg font-semibold text-gray-800 mb-2">Students Report</h3>
             <p class="text-xs md:text-sm text-gray-500 mb-3 md:mb-4">Export complete list of all enrolled students.</p>
-            <a href="{{ url_for('export_report', type='students') }}" target="_blank"
+            <a href="{{ url_for('export_report', type='students') }}" 
                 class="inline-flex items-center text-green-600 hover:text-green-800 font-medium text-sm md:text-base py-2">
-                <i class="fas fa-download mr-2"></i>Export JSON
+                <i class="fas fa-file-excel mr-2"></i>Export CSV
             </a>
         </div>
         
@@ -102,28 +109,17 @@
 
 {% block extra_js %}
 <script>
-    // Load quick stats
-    fetch('/reports/export?type=students')
+    // Load quick stats from stats API
+    fetch('/reports/stats')
         .then(r => r.json())
         .then(data => {
-            document.getElementById('totalStudents').textContent = data.length || 0;
+            document.getElementById('totalStudents').textContent = data.total_students || 0;
+            document.getElementById('verifiedActivities').textContent = data.verified || 0;
+            document.getElementById('pendingActivities').textContent = data.pending || 0;
+            document.getElementById('completionRate').textContent = (data.completion_rate || 0) + '%';
         })
         .catch(() => {
             document.getElementById('totalStudents').textContent = '0';
-        });
-    
-    fetch('/reports/export?type=activities')
-        .then(r => r.json())
-        .then(data => {
-            const verified = data.filter(a => a.status === 'verified').length;
-            const pending = data.filter(a => a.status === 'pending').length;
-            const rate = data.length > 0 ? Math.round(verified / data.length * 100) : 0;
-            
-            document.getElementById('verifiedActivities').textContent = verified;
-            document.getElementById('pendingActivities').textContent = pending;
-            document.getElementById('completionRate').textContent = rate + '%';
-        })
-        .catch(() => {
             document.getElementById('verifiedActivities').textContent = '0';
             document.getElementById('pendingActivities').textContent = '0';
             document.getElementById('completionRate').textContent = '0%';
