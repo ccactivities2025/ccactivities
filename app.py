@@ -524,6 +524,7 @@ def student_data_entry():
                 'criterion': criterion,
                 'activity_date': activity_date,
                 'activity_name': activity_name,
+                'description': description,
                 'mentor_name': mentor_name,
                 'evidence_type': evidence_type,
                 'evidence_link': evidence_link,
@@ -667,7 +668,8 @@ def update_student_profile_picture():
                 ext = 'webp'
             
             filename = f"profile_{student_id}_{datetime.now().strftime('%Y%m%d%H%M%S')}.{ext}"
-            filepath = os.path.join(UPLOAD_FOLDER, 'profiles', filename)
+            # UPLOAD_FOLDER already points to .../static/uploads/profiles
+            filepath = os.path.join(UPLOAD_FOLDER, filename)
             
             # Save image
             with open(filepath, 'wb') as f:
@@ -680,11 +682,12 @@ def update_student_profile_picture():
             # Update session with new profile picture
             session['profile_picture'] = profile_picture_url
             
-            # Delete old picture if exists
+            # Delete old picture if exists (use absolute path)
             if old_picture and old_picture.startswith('/static/uploads/'):
                 old_path = old_picture.lstrip('/')
-                if os.path.exists(old_path):
-                    os.remove(old_path)
+                abs_old_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), old_path)
+                if os.path.exists(abs_old_path):
+                    os.remove(abs_old_path)
             
             flash('Profile picture updated successfully!', 'success')
         except Exception as e:

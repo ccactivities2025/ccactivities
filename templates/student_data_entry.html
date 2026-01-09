@@ -211,7 +211,12 @@
                 <tbody class="text-sm">
                     {% for activity in recent_activities %}
                     <tr class="border-b border-gray-50 hover:bg-gray-50">
-                        <td class="py-3">{{ activity.activity_name }}</td>
+                        <td class="py-3">
+                            <div class="font-medium">{{ activity.activity_name }}</div>
+                            {% if activity.description %}
+                            <div class="text-xs text-gray-500 mt-1">{{ activity.description }}</div>
+                            {% endif %}
+                        </td>
                         <td class="py-3">{{ activity.criterion }}</td>
                         <td class="py-3">{{ activity.activity_date }}</td>
                         <td class="py-3">
@@ -259,6 +264,9 @@
                     <span><i class="fas fa-tag mr-1"></i>{{ activity.criterion }}</span>
                     <span><i class="fas fa-calendar mr-1"></i>{{ activity.activity_date }}</span>
                 </div>
+                {% if activity.description %}
+                <div class="mt-2 text-sm text-gray-700">{{ activity.description }}</div>
+                {% endif %}
             </div>
             {% endfor %}
         </div>
